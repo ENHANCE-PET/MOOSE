@@ -187,7 +187,7 @@ class OutputManager:
         self.console_update(" 10.2967/jnumed.122.264063")
         self.console_update(" ")
         self.console_update(" Segment Everything, Materialize Nothing: Exact Streaming Inference for Many-Class 3D Segmentation")
-        self.console_update(" arXiv:XXXX.XXXXX (streaming inference and the clin_ct_anatomy model)")
+        self.console_update(" arXiv:2611.27630 (streaming inference and the clin_ct_anatomy model)")
         self.console_update(" ")
         self.console_update(" Copyright 2022, Quantitative Imaging and Medical Physics Team, Medical University of Vienna")
 
