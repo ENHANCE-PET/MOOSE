@@ -679,6 +679,8 @@ def test_model_file_download_verifies_before_installing_and_reuses_cache(tmp_pat
     requested.clear()
     model = models.Model(TINY_MODEL, manager, base_directory=cache)
     assert model.organ_indices == dict(enumerate(TINY_LABELS, 1))
+    assert model.voxel_spacing == model.voxel_spacing_t == (2.0, 2.0, 2.0)
+    assert model.transpose_forward == model.transpose_backward == [0, 1, 2]
     assert sorted(requested) == sorted(files)
     requested.clear()
     models.Model(TINY_MODEL, manager, base_directory=cache)

@@ -11,7 +11,7 @@ from moosez import system
 from moosez.constants import (KEY_FOLDER_NAME, KEY_URL, KEY_READER, KEY_ORIENTATION, KEY_INPUT_RESAMPLING, KEY_ROI,
                               INPUT_RESAMPLING_CUBIC, FILE_NAME_DATASET_JSON, FILE_NAME_PLANS_JSON, ANSI_GREEN,
                               ANSI_RESET, ALLOWED_MODALITY_CONFIGURATIONS, LOCAL_URL_PREFIX, SUPPORTED_READERS,
-                              SIMPLEITK_READER_FOR, KEY_MODEL_FILES)
+                              SIMPLEITK_READER_FOR, KEY_MODEL_FILES, DEFAULT_SPACING, DEFAULT_TRANSPOSE_IDENTITY)
 from moosez.mappings import SNOMED
 
 
@@ -209,6 +209,12 @@ class Model:
         self.folds = self.__get_model_folds()
 
         self.dataset, self.plans = self.__get_model_data()
+        # Metadata retained for Python callers. Inference reads the plans directly.
+        self.transpose_forward = self.plans.get("transpose_forward", DEFAULT_TRANSPOSE_IDENTITY)
+        self.transpose_backward = self.plans.get("transpose_backward", DEFAULT_TRANSPOSE_IDENTITY)
+        configuration = self.plans["configurations"][self.resolution_configuration]
+        self.voxel_spacing_t = tuple(configuration.get("spacing", DEFAULT_SPACING))
+        self.voxel_spacing = tuple(self.voxel_spacing_t[axis] for axis in self.transpose_backward)
         metadata = MODEL_METADATA[self.model_identifier]
         plans_reader = self.plans["image_reader_writer"]
         self.reader = metadata.get(KEY_READER, SIMPLEITK_READER_FOR.get(plans_reader, plans_reader))

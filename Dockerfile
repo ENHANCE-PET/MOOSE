@@ -1,16 +1,21 @@
-# Base image
-FROM python:3.13-slim
+FROM python:3.13-slim AS base
 
-ARG MOOSEZ_VERSION
+ENV MOOSE_MODELS_DIR=/usr/local/models/nnunet_trained_models
+WORKDIR /app
+ENTRYPOINT ["moosez"]
+CMD ["-h"]
 
-# Install the exact MOOSE release from PyPI.
-RUN python -m pip install --no-cache-dir "moosez==${MOOSEZ_VERSION}"
-
-# Set working directory
+# Preview builds use the pinned upstream nnU-Net checkout.
+FROM base AS source
+RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+COPY pyproject.toml requirements.txt README.md LICENSE ./
+COPY moosez/ moosez/
+RUN python -m pip install --no-cache-dir -r requirements.txt .
 WORKDIR /app
 
-# Entry point for the MOOSE CLI
-ENTRYPOINT ["moosez"]
-
-# Default command
-CMD ["-h"]
+# The release workflow installs the exact published MOOSE version.
+FROM base AS release
+ARG MOOSEZ_VERSION
+RUN python -m pip install --no-cache-dir "moosez==${MOOSEZ_VERSION}"

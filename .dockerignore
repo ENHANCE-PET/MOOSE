@@ -1,0 +1,10 @@
+*
+!Dockerfile
+!pyproject.toml
+!requirements.txt
+!README.md
+!LICENSE
+!moosez/
+!moosez/**
+moosez/models/
+**/__pycache__/

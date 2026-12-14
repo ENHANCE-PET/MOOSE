@@ -30,6 +30,8 @@ SINGLE_LABELS_FOLDER = 'individual_segmentations'
 KEY_FOLDER_NAME = "folder_name"
 KEY_URL = "url"
 KEY_MODEL_FILES = "model_files"
+DEFAULT_SPACING = (1.5, 1.5, 1.5)
+DEFAULT_TRANSPOSE_IDENTITY = [0, 1, 2]
 # optional per-model settings, see models.MODEL_METADATA
 KEY_READER = "reader"
 KEY_ORIENTATION = "orientation"

@@ -57,9 +57,37 @@ Each model is designed to provide high-quality segmentation with MOOSE 3.2's opt
 
 ### The default model `clin_ct_anatomy` 🦴🫀
 
-`clin_ct_anatomy` runs when no model is named (`-m` left out, `moose(image)`). One model does the work of the six models it replaces, in a single pass over the image.
+`clin_ct_anatomy` is the default for the CLI and `moose()`. It segments 127 structures on CT, covering organs, muscles, bones, and cardiac structures. Brain is label 126 and skull is label 127. Trachea is available by explicitly selecting `clin_ct_organs`.
 
-On first use, MOOSE downloads the checkpoint, label definitions, and plans from the [MIC-DKFZ model repository](https://huggingface.co/MIC-DKFZ/nnUNet_enhance-pet-1-6k-ct). The checkpoint was trained on all cases with a batch size of 16. Inference uses the published nnU-Net plans.
+MOOSE downloads and verifies [Fabian Isensee's published checkpoint, label definitions, and plans](https://huggingface.co/MIC-DKFZ/nnUNet_enhance-pet-1-6k-ct) on first use. The checkpoint was trained on the full ENHANCE.PET 1.6k CT cohort using a batch size of 16. Streaming inference uses the published nnU-Net plans and writes a multilabel NIfTI on the input CT grid after any DICOM conversion. Read `clin_CT_anatomy_organ_indices.json` for the label IDs, names, and SNOMED mappings.
+
+```bash
+moosez -i /path/to/ct.nii.gz -o /path/to/output
+moosez -d /path/to/dicom_subjects -s
+```
+
+In DICOM subject mode, put each CT series in a separate folder inside its subject folder. Use `-s` for volume and intensity tables, or `-sl` for separate masks.
+
+```python
+from moosez import moose
+
+segmentations, models = moose("/path/to/ct.nii.gz", output_dir="/path/to/output")
+```
+
+#### Upgrading from 3.2.2
+
+Existing model names can still be passed with `-m` or `model_names`. Add `-s` to subject-folder commands that consume statistics files. When you select several models, Python returns results in the requested model order. If models share a structure name, the last model in that order supplies its `-sl` file. A partially failed batch keeps the masks it wrote, records the failed cases in `MOOSE_information.json`, and returns a nonzero exit code. See the [changelog](CHANGELOG.md) for the removed workflow helpers and changes to benchmarking and multi-GPU scheduling.
+
+#### Docker model cache
+
+Mount a writable directory at `/usr/local/models` to retain downloaded models between containers. To test the current checkout while nnU-Net 2.9.0 awaits publication to PyPI, build the source image.
+
+```bash
+docker build --target source -t moosez:source .
+docker run --rm \
+  -v /path/to/models:/usr/local/models -v /path/to/data:/app/data \
+  moosez:source -i /app/data/ct.nii.gz -o /app/data/output
+```
 
 ## Supported Modalities 🩻
 

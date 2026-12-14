@@ -35,9 +35,12 @@ Requires nnU-Net 2.9.0 or newer (`nnunetv2>=2.9.0`).
   instances.
 - `-b` writes one row for the whole run. There are no per-subject rows or plots any more.
 - `MOOSE_information.json`: each subject's file is written when its run (or its `-herd` process) ends.
+- A batch with failed predictions exits with an error after saving successful masks and recording the failed cases.
 - Statistics are computed from the label map in memory. Volumes are voxel counts times the voxel volume, the same
   values as before. `-sl` files are written by several threads.
 - A model named twice runs once.
+- Models run in the requested order. This sets the order of the results from `moose()` and which model supplies a
+  shared `-sl` file when several models predict the same label name.
 
 ### Fixed
 - `clin_ct_lungs`, `clin_ct_fast_cardiac`, `clin_ct_ALPACA` and `clin_ct_PUMA` were trained on LAS arrays but were
@@ -47,11 +50,11 @@ Requires nnU-Net 2.9.0 or newer (`nnunetv2>=2.9.0`).
   they hold the model folder.
 - Intensity statistics of a second modality failed when its grid differed from the label map's only by rounding.
 - The 1 s pauses after progress messages are gone.
+- The Docker model cache uses the documented `/usr/local/models` bind mount.
 
 ### Removed
 - **Dependency:** Dask.
 - **Modules:** `moosez/predict.py`, `moosez/workflows.py`, `moosez/nnUNet_custom_trainer/`.
-- **Helpers in `image_processing`:** `ImageResampler`, `ImageChunker`, `image_reorient`, `extract_labels_and_write`.
-  `reslice_identity` is now `reslice_label_image`.
+- **Helpers in `image_processing`:** `ImageResampler`, `ImageChunker`, `image_reorient`, `reverse_axes`,
+  `extract_labels_and_write`. Use `reslice_label_image` to align label images to a reference grid.
 - **Helpers in `moosez`:** `moose_subject`.
-- **`Model` attributes:** `voxel_spacing`, `transpose_forward`, `transpose_backward`.

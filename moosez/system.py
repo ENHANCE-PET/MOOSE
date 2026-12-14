@@ -274,4 +274,5 @@ try:
 except importlib.metadata.PackageNotFoundError:
     MOOSE_VERSION = "0.0.0"
 MOOSE_ROOT_PATH: str = os.path.dirname(os.path.abspath(__file__))
-MODELS_DIRECTORY_PATH: str = os.path.join(MOOSE_ROOT_PATH, 'models', 'nnunet_trained_models')
+MODELS_DIRECTORY_PATH: str = os.environ.get("MOOSE_MODELS_DIR") or os.path.join(
+    MOOSE_ROOT_PATH, "models", "nnunet_trained_models")
