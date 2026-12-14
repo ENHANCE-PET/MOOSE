@@ -707,6 +707,59 @@ def test_mixed_file_batch_reports_the_failed_input(tiny_model, tmp_path, monkeyp
     assert cases["bad"]["error"]
 
 
+@pytest.mark.parametrize("inputs", [["-d", "subjects"], ["-i", "ct.nii.gz", "-o", "out"]])
+def test_cli_requires_explicit_model_for_inference(inputs, monkeypatch, capsys):
+    from moosez import moosez as cli
+
+    monkeypatch.setattr(sys, "argv", ["moosez", *inputs, "-v-off"])
+    with pytest.raises(SystemExit) as exc:
+        cli.main()
+    assert exc.value.code == 2
+    assert "-m" in capsys.readouterr().err
+
+
+def test_python_inference_requires_explicit_model():
+    from moosez import MoosePredictor, moose
+
+    with pytest.raises(TypeError, match="model_names"):
+        moose(synthetic_ct())
+    with pytest.raises(TypeError, match="model_identifiers"):
+        MoosePredictor()
+
+
+@pytest.mark.parametrize("mode,flags,expect_stats", [
+    ("-d", [], True),
+    ("-d", ["--no-statistics"], False),
+    ("-i", [], False),
+    ("-i", ["-s"], True),
+])
+def test_cli_statistics_by_input_mode(mode, flags, expect_stats, tmp_path, monkeypatch):
+    from moosez import moosez as cli
+
+    name = register(monkeypatch, tmp_path, "clin_ct_anatomy")
+    subject = tmp_path / "input" / "scan"
+    subject.mkdir(parents=True)
+    ct = subject / "CT_scan.nii.gz"
+    SimpleITK.WriteImage(synthetic_ct(), str(ct))
+    monkeypatch.setattr(system, "check_device", lambda manager: ("cpu", 0))
+    monkeypatch.setattr(cli.image_conversion, "standardize_to_nifti", lambda *_: None)
+    output = tmp_path / "out"
+    paths = [str(subject.parent)] if mode == "-d" else [str(ct), "-o", str(output)]
+    monkeypatch.setattr(sys, "argv", ["moosez", mode, *paths, "-m", name, "-v-off", *flags])
+    cli.main()
+
+    if mode == "-d":
+        output, = subject.glob("moosez-*")
+    info = json.loads((output / "MOOSE_information.json").read_text())["models"][name]
+    record = info if mode == "-d" else info["cases"]["CT_scan"]
+    assert Path(record["segmentation_file"]).is_file()
+    assert (output / "stats").is_dir() == expect_stats
+    for key in ("VOL_stats_file", "CT_intensity_stats_file"):
+        assert (key in record) == expect_stats
+        if expect_stats:
+            assert Path(record[key]).is_file()
+
+
 def test_failed_subject_batch_writes_failure_and_stops_benchmark(tiny_model, tmp_path, monkeypatch):
     from moosez import moosez as cli
 

@@ -62,9 +62,8 @@ def main():
         nargs='+',
         type=str,
         choices=models.AVAILABLE_MODELS,
-        default=[constants.DEFAULT_MODEL],
         metavar="<MODEL_NAMES>",
-        help=f"Choose the models for segmentation (default: {constants.DEFAULT_MODEL}) from the following:\n" +
+        help="Choose one or more models for segmentation (required for -d and -i):\n" +
              "\n".join(models.AVAILABLE_MODELS)
     )
 
@@ -86,9 +85,8 @@ def main():
 
     parser.add_argument(
         "-s", "--statistics",
-        action="store_true",
-        default=False,
-        help="Also write the volume and intensity statistics of each label map (csv files in stats/)."
+        action=argparse.BooleanOptionalAction,
+        help="Write volume and intensity CSVs in stats/. Enabled by default for -d, disabled for -i."
     )
 
     parser.add_argument(
@@ -248,17 +246,21 @@ def main():
     # START MOOSE
     # ----------------------------------
 
+    if args.input and (args.main_directory or not args.output):
+        parser.error("-i needs -o and cannot be combined with -d")
+    if not args.input and not args.main_directory:
+        parser.error("Give the subject folders with -d, or image files / folders with -i and -o")
+    if not args.model_names:
+        parser.error("Select a model with -m, for example -m clin_ct_organs or -m clin_ct_anatomy")
+
     model_names = list(dict.fromkeys(args.model_names))      # a model named twice runs once
+    if args.statistics is None:
+        args.statistics = bool(args.main_directory)
 
     if args.input:
-        if args.main_directory or not args.output:
-            parser.error("-i needs -o and cannot be combined with -d")
         moose_files(args.input, os.path.abspath(args.output), model_names, output_manager, args.benchmark,
                     args.single_labels, args.statistics)
         return
-
-    if not args.main_directory:
-        parser.error("Give the subject folders with -d, or image files / folders with -i and -o")
 
     parent_folder = os.path.abspath(args.main_directory)
     benchmark = args.benchmark
@@ -451,7 +453,7 @@ def moose_files(inputs: List[str], output_directory: str, model_names: List[str]
 
 
 def moose(input_data: Union[str, Tuple[numpy.ndarray, Tuple[float, float, float]], SimpleITK.Image],
-          model_names: Union[str, List[str]] = constants.DEFAULT_MODEL, output_dir: str = None, accelerator: str = None) -> Tuple[Union[List[str], List[SimpleITK.Image], List[numpy.ndarray]], List[models.Model]]:
+          model_names: Union[str, List[str]], output_dir: str = None, accelerator: str = None) -> Tuple[Union[List[str], List[SimpleITK.Image], List[numpy.ndarray]], List[models.Model]]:
     """
     Execute the MOOSE 3.0 image segmentation process.
 
@@ -460,7 +462,7 @@ def moose(input_data: Union[str, Tuple[numpy.ndarray, Tuple[float, float, float]
                        - tuple[numpy.ndarray, tuple[float, float, float]]: A tuple containing a numpy array and spacing.
                        - SimpleITK.Image: An image object to process.
                        
-    :param model_names: The name(s) of the model(s) to be used for segmentation (default: the default model).
+    :param model_names: One or more model names to use for segmentation.
     :type model_names: str or list[str]
 
     :param output_dir: Path to the directory where the output will be saved if the input is a file path.

@@ -76,7 +76,7 @@ def get_modality_NIFTI_files(directory: str, modality_prefix: str) -> List[str]:
 
 def moose_folder_structure(parent_directory: str) -> Tuple[str, str, str]:
     """
-    Creates the moose folder structure. The stats directory is created when statistics are written (-s).
+    Creates the moose folder structure. The stats directory is created when statistics are written.
     
     :param parent_directory: The path to the parent directory.
     :type parent_directory: str

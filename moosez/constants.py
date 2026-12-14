@@ -49,8 +49,6 @@ FILE_NAME_PLANS_JSON = "plans.json"
 
 # Weights that are placed into the models directory by hand instead of being downloaded.
 LOCAL_URL_PREFIX = "local://"
-# Runs when no model is named.
-DEFAULT_MODEL = "clin_ct_anatomy"
 
 
 ENHANCE_URLS = {
@@ -72,14 +70,13 @@ ENHANCE_URLS = {
 
 USAGE_MESSAGE = """
 Usage:
-  moosez -i <IMAGE_FILES_OR_FOLDERS> -o <OUTPUT_DIRECTORY> [-m <MODEL_NAMES>]
-  moosez -d <MAIN_DIRECTORY> -m <MODEL_NAMES> -b
+  moosez -i <IMAGE_FILES_OR_FOLDERS> -o <OUTPUT_DIRECTORY> -m <MODEL_NAMES> [-s]
+  moosez -d <MAIN_DIRECTORY> -m <MODEL_NAMES> [--no-statistics]
 Example:
-  moosez -i /Documents/CTs/ -o /Documents/CT_segmentations/
-  moosez -d /Documents/Data_to_moose/
+  moosez -i /Documents/CTs/ -o /Documents/CT_segmentations/ -m clin_ct_anatomy
   moosez -d /Documents/Data_to_moose/ -m clin_ct_organs
   moosez -d /Documents/Data_to_moose/ -m clin_ct_organs clin_ct_ribs clin_ct_muscles 
-  moosez -d /Documents/Data_to_moose/ -m clin_ct_organs clin_ct_ribs clin_ct_muscles -h 2
+  moosez -d /Documents/Data_to_moose/ -m clin_ct_organs clin_ct_ribs clin_ct_muscles -herd 2
 
 Description:
   MOOSE (Multi-organ objective segmentation) - A data-centric AI solution that

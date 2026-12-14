@@ -243,9 +243,11 @@ class MoosePredictor:
     torch.compile follows nnU-Net's 'auto' policy (on for calls with more than a few subjects) unless compile is set.
     """
 
-    def __init__(self, model_identifiers: Union[str, models.Model, Sequence[Union[str, models.Model]]] = constants.DEFAULT_MODEL,
+    def __init__(self, model_identifiers: Union[str, models.Model, Sequence[Union[str, models.Model]]],
                  accelerator: Optional[str] = None, compile: Union[bool, str] = 'auto',
                  output_manager: Optional[system.OutputManager] = None):
+        if not model_identifiers:
+            raise ValueError("Select at least one segmentation model")
         if output_manager is None:
             output_manager = system.OutputManager(False, False)
         if accelerator is None:

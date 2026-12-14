@@ -34,7 +34,7 @@ MOOSE 3.2 offers a wide range of segmentation models catering to various clinica
 
 | **Model Name**        | **Intensities and Regions**                                                                                                                                                                                                                           |
 |-----------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `clin_ct_anatomy`     | The 127-structure ENHANCE.PET 1.6k CT model, including brain and skull and excluding trachea. Label names are written to `clin_CT_anatomy_organ_indices.json`. This is the default model. |
+| `clin_ct_anatomy`     | The 127-structure ENHANCE.PET 1.6k CT model, including brain and skull and excluding trachea. Label names are written to `clin_CT_anatomy_organ_indices.json`. |
 | `clin_ct_body`        | 1:Legs, 2:Body, 3:Head, 4:Arms                                                                                                                                                                                                                        |
 | `clin_ct_cardiac`     | 1: heart_myocardium, 2: heart_atrium_left, 3: heart_atrium_right, 4: heart_ventricle_left, 5: heart_ventricle_right, 6: aorta, 7: iliac_artery_left, 8: iliac_artery_right, 9: iliac_vena_left, 10: iliac_vena_right, 11: inferior_vena_cava, 12: portal_splenic_vein, 13: pulmonary_artery|
 | `clin_ct_digestive`   | 1: colon, 2: duodenum, 3: esophagus, 4: small_bowel                                                                                                                                                                  |                                                                                      
@@ -55,28 +55,30 @@ MOOSE 3.2 offers a wide range of segmentation models catering to various clinica
 
 Each model is designed to provide high-quality segmentation with MOOSE 3.2's optimized algorithms and data-centric AI principles.
 
-### The default model `clin_ct_anatomy` 🦴🫀
+### Whole-body CT with `clin_ct_anatomy` 🦴🫀
 
-`clin_ct_anatomy` is the default for the CLI and `moose()`. It segments 127 structures on CT, covering organs, muscles, bones, and cardiac structures. Brain is label 126 and skull is label 127. Trachea is available by explicitly selecting `clin_ct_organs`.
+Select `clin_ct_anatomy` to segment 127 structures in one pass, covering organs, muscles, bones, and cardiac structures. Brain is label 126 and skull is label 127. Use `clin_ct_organs` for the existing 19 organ labels, including trachea (19). The two models use different label IDs.
 
 MOOSE downloads and verifies [Fabian Isensee's published checkpoint, label definitions, and plans](https://huggingface.co/MIC-DKFZ/nnUNet_enhance-pet-1-6k-ct) on first use. The checkpoint was trained on the full ENHANCE.PET 1.6k CT cohort using a batch size of 16. Streaming inference uses the published nnU-Net plans and writes a multilabel NIfTI on the input CT grid after any DICOM conversion. Read `clin_CT_anatomy_organ_indices.json` for the label IDs, names, and SNOMED mappings.
 
 ```bash
-moosez -i /path/to/ct.nii.gz -o /path/to/output
-moosez -d /path/to/dicom_subjects -s
+moosez -i /path/to/ct.nii.gz -o /path/to/output -m clin_ct_anatomy
+moosez -d /path/to/dicom_subjects -m clin_ct_anatomy
 ```
 
-In DICOM subject mode, put each CT series in a separate folder inside its subject folder. Use `-s` for volume and intensity tables, or `-sl` for separate masks.
+In DICOM subject mode, put each CT series in a separate folder inside its subject folder. Subject folders (`-d`) include volume and intensity tables by default. For direct file input (`-i`), add `-s` to request these tables. Use `-sl` for separate masks in either mode.
 
 ```python
 from moosez import moose
 
-segmentations, models = moose("/path/to/ct.nii.gz", output_dir="/path/to/output")
+segmentations, models = moose("/path/to/ct.nii.gz", "clin_ct_anatomy", output_dir="/path/to/output")
 ```
 
 #### Upgrading from 3.2.2
 
-Existing model names can still be passed with `-m` or `model_names`. Add `-s` to subject-folder commands that consume statistics files. When you select several models, Python returns results in the requested model order. If models share a structure name, the last model in that order supplies its `-sl` file. A partially failed batch keeps the masks it wrote, records the failed cases in `MOOSE_information.json`, and returns a nonzero exit code. See the [changelog](CHANGELOG.md) for the removed workflow helpers and changes to benchmarking and multi-GPU scheduling.
+Keep specifying your models with `-m` or the Python `model_names` argument. Existing subject-folder commands continue to write statistics. Streaming can change boundary voxels because nnU-Net now maps the network scores back to the input grid before choosing each label.
+
+When you select several models, Python returns results in the requested model order. If models share a structure name, the last model in that order supplies its `-sl` file. A partially failed batch keeps the masks it wrote, records the failed cases in `MOOSE_information.json`, and returns a nonzero exit code. See the [changelog](CHANGELOG.md) for the removed workflow helpers and changes to benchmarking and multi-GPU scheduling.
 
 #### Docker model cache
 
@@ -86,7 +88,7 @@ Mount a writable directory at `/usr/local/models` to retain downloaded models be
 docker build --target source -t moosez:source .
 docker run --rm \
   -v /path/to/models:/usr/local/models -v /path/to/data:/app/data \
-  moosez:source -i /app/data/ct.nii.gz -o /app/data/output
+  moosez:source -i /app/data/ct.nii.gz -o /app/data/output -m clin_ct_anatomy
 ```
 
 ## Supported Modalities 🩻
@@ -229,14 +231,14 @@ moosez -d <path_to_image_dir> \
  ```
 MOOSE 3.2 reads each image once and runs every model on it—no fuss, no hassle. 🙌✨
 
-Leave out `-m` to run the default model `clin_ct_anatomy`. Add `-s` to also write the volume and intensity statistics, and `-sl` to also write one file per structure.
+Specify at least one model with `-m`. Subject-folder runs write volume and intensity CSVs by default. Use `--no-statistics` to skip them or `-sl` to write one file per structure.
 
 #### *Image Files Instead of Subject Folders* 📄➡️📁
 
 Got a folder full of scans and no patience for subject folders? Hand MOOSE the image files (or folders of image files) with `-i` and an output folder with `-o`:
 
 ```bash
-moosez -i <image_files_or_folders> -o <output_dir> [-m <model_name1> <model_name2> ...]
+moosez -i <image_files_or_folders> -o <output_dir> -m <model_name1> [<model_name2> ...]
 ```
 
 - Every image goes to every model; no modality prefix is needed. Images: `.nii.gz`, `.nii`, `.mha`, `.nrrd`; a folder contributes its image files, not its subfolders.

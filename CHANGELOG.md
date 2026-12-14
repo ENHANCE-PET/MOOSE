@@ -20,17 +20,18 @@ Requires nnU-Net 2.9.0 or newer (`nnunetv2>=2.9.0`).
   Plans that name `NibabelIOWithReorient` are read with `SimpleITKIOWithReorient`, which gives the same arrays.
 
 ### New
-- `clin_ct_anatomy` defaults to the published ENHANCE.PET 1.6k CT model with 127 structures, including brain and skull
+- Select `-m clin_ct_anatomy` for the published ENHANCE.PET 1.6k CT model with 127 structures, including brain and skull
   and excluding trachea. MOOSE downloads the checkpoint and nnU-Net plans on first use.
 - `-i <files or folders> -o <folder>`: image files without subject folders. Every image goes to every model, and the
   outputs go into one folder.
 - `-mi <archive.zip>` installs a model from a zip archive that holds its model folder, and prints the model's name.
-- `-m` is optional (default: `clin_ct_anatomy`).
+- Specify the model for inference with `-m` on the CLI or pass it to `moose()` or `MoosePredictor` in Python.
 - `MoosePredictor` (Python): models loaded once, any number of images.
 - The start banner also cites the streaming-inference paper.
 
 ### Changed
-- Statistics are opt-in: `-s` writes the volume and intensity statistics (`stats/`). 3.2.2 always wrote them.
+- Subject folders (`-d`) keep the 3.2.2 default of writing volume and intensity CSVs. Use `--no-statistics` to
+  skip them. Direct file input (`-i`) writes these tables only with `-s` or `--statistics`.
 - `-herd` starts one process per GPU, each with its share of the subjects (`-herd N`: N GPUs). It was N parallel
   instances.
 - `-b` writes one row for the whole run. There are no per-subject rows or plots any more.
