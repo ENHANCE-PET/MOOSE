@@ -13,7 +13,7 @@ jobs:
     strategy: 
       fail-fast: false
       matrix:
-        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
 
     steps:
     - name: Checkout repository
@@ -28,7 +28,7 @@ jobs:
     - name: Install moose dependencies
       run: |
         python -m pip install --upgrade pip
-        pip install .
+        python -m pip install -r requirements.txt .
 
     - name: Install test dependencies
       run: |
@@ -37,3 +37,26 @@ jobs:
     - name: Run pytest
       run: |
         python -m pytest tests/
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v5
+
+    - name: Build the source image
+      run: docker build --target source -t moosez:source .
+
+    - name: Check CLI and model cache
+      run: |
+        mkdir -p "$RUNNER_TEMP/moose-models"
+        docker run --rm moosez:source -h
+        docker run --rm -v "$RUNNER_TEMP/moose-models:/usr/local/models" moosez:source -md clin_ct_anatomy
+        docker run --rm --network none -v "$RUNNER_TEMP/moose-models:/usr/local/models:ro" \
+          --entrypoint python moosez:source -c '
+        from moosez.models import Model
+        from moosez.system import OutputManager
+        model = Model("clin_ct_anatomy", OutputManager(False, False))
+        assert model.folds == ("all",)
+        assert len(model.organ_indices) == 127
+        assert model.organ_indices[126] == "brain" and model.organ_indices[127] == "skull"
+        '

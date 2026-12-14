@@ -7,7 +7,7 @@ name = "moosez"
 version = "3.2.2"
 description = "An AI-inference engine for 3D clinical and preclinical whole-body segmentation tasks"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = { text = "Apache-2.0" }
 
 authors = [
@@ -30,7 +30,6 @@ classifiers = [
   "Intended Audience :: Healthcare Industry",
   "License :: OSI Approved :: Apache Software License",
   "Programming Language :: Python :: 3 :: Only",
-  "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
@@ -40,14 +39,14 @@ classifiers = [
 dependencies = [
   "torch",
   "SimpleITK",
-  "nnunetv2>=2.6.0",
+  "nnunetv2>=2.9.0",
   "halo",
   "pydicom>=2.4.5",
   "numpy",
   "pyfiglet",
   "natsort",
   "colorama",
-  "dask>=2026.1.0",
+  "scipy",
   "rich",
   "pandas",
   "dicom2nifti",

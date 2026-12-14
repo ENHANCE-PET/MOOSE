@@ -186,6 +186,9 @@ class OutputManager:
         self.console_update(" Fully Automated, Semantic Segmentation of Whole-Body [18F]-FDG PET/CT Images Based on Data-Centric Artificial Intelligence")
         self.console_update(" 10.2967/jnumed.122.264063")
         self.console_update(" ")
+        self.console_update(" Segment Everything, Materialize Nothing: Exact Streaming Inference for Many-Class 3D Segmentation")
+        self.console_update(" arXiv:2611.27630 (streaming inference and the clin_ct_anatomy model)")
+        self.console_update(" ")
         self.console_update(" Copyright 2022, Quantitative Imaging and Medical Physics Team, Medical University of Vienna")
 
     def display_docker_usage(self, docker_bind: str, example_model: str):
@@ -271,4 +274,5 @@ try:
 except importlib.metadata.PackageNotFoundError:
     MOOSE_VERSION = "0.0.0"
 MOOSE_ROOT_PATH: str = os.path.dirname(os.path.abspath(__file__))
-MODELS_DIRECTORY_PATH: str = os.path.join(MOOSE_ROOT_PATH, 'models', 'nnunet_trained_models')
+MODELS_DIRECTORY_PATH: str = os.environ.get("MOOSE_MODELS_DIR") or os.path.join(
+    MOOSE_ROOT_PATH, "models", "nnunet_trained_models")

@@ -102,6 +102,9 @@ jobs:
           python -m build
           python -m twine check dist/*
 
+      - name: Check that the wheel resolves from PyPI
+        run: python -m pip install --dry-run --ignore-installed dist/*.whl
+
       - name: Upload Python distribution artifacts
         uses: actions/upload-artifact@v4
         with:

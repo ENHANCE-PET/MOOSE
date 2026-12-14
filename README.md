@@ -14,16 +14,13 @@ Welcome to the new and improved MOOSE (v3.2), where speed and efficiency aren't 
 Like a moose sprinting through the woods (okay, maybe not that fast), MOOSE 3.2 is built for speed. It's 3x faster than its older sibling, MOOSE 2.0, which was already no slouch. Blink, and you'll miss it. ⚡
 
 **💻 Memory: Light as a Feather, Strong as a Bull**  
-Forget "Does it fit on my laptop?" The answer is YES. 🕺 Thanks to Dask wizardry, all that data stays in memory. No disk writes, no fuss. Run total-body CT on that 'decent' laptop you bought three years ago and feel like you’ve upgraded. 🥳
+Forget "Does it fit on my laptop?" The answer is YES. 🕺 Every model runs through nnU-Net's streaming inference (nnU-Net 2.9.0): the label map is built slab by slab at the resolution of your image, and the per-class probabilities of the whole image are never held in memory. No chunking, no disk writes, no fuss. Run total-body CT on that 'decent' laptop you bought three years ago and feel like you’ve upgraded. 🥳
 
 **🛠️ Any OS, Anytime, Anywhere**  
 Windows, Mac, Linux—we don’t play favorites. 🍏 Mac users, you’re in luck: MOOSE runs natively on MPS, getting you GPU-like speeds without the NVIDIA guilt. 🚀 
 
 **🎯 Trained to Perfection**  
 This is our best model yet, trained on a whopping 1.7k datasets. More data, better results. Plus you can run multiple models at the same time - You'll be slicing through images like a knife through warm butter. (Or tofu, if you prefer.) 🧈🔪
-
-**🖥️ The 'Herd' Mode 🖥️**  
-Got a powerhouse server just sitting around? Time to let the herd loose! Flip the **Herd Mode** switch and watch MOOSE multiply across your compute like... well, like a herd of moose! 🦌🦌🦌 The more hardware you have, the faster your inference gets done. Scale up, speed up, and make every bit of your server earn its oats. 🌾💨
 
 MOOSE 3.2 isn't just an upgrade—it's a lifestyle. A faster, leaner, and stronger lifestyle. Ready to join the herd? 🦌✨
 
@@ -37,6 +34,7 @@ MOOSE 3.2 offers a wide range of segmentation models catering to various clinica
 
 | **Model Name**        | **Intensities and Regions**                                                                                                                                                                                                                           |
 |-----------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `clin_ct_anatomy`     | The 127-structure ENHANCE.PET 1.6k CT model, including brain and skull and excluding trachea. Label names are written to `clin_CT_anatomy_organ_indices.json`. |
 | `clin_ct_body`        | 1:Legs, 2:Body, 3:Head, 4:Arms                                                                                                                                                                                                                        |
 | `clin_ct_cardiac`     | 1: heart_myocardium, 2: heart_atrium_left, 3: heart_atrium_right, 4: heart_ventricle_left, 5: heart_ventricle_right, 6: aorta, 7: iliac_artery_left, 8: iliac_artery_right, 9: iliac_vena_left, 10: iliac_vena_right, 11: inferior_vena_cava, 12: portal_splenic_vein, 13: pulmonary_artery|
 | `clin_ct_digestive`   | 1: colon, 2: duodenum, 3: esophagus, 4: small_bowel                                                                                                                                                                  |                                                                                      
@@ -56,6 +54,42 @@ MOOSE 3.2 offers a wide range of segmentation models catering to various clinica
 
 
 Each model is designed to provide high-quality segmentation with MOOSE 3.2's optimized algorithms and data-centric AI principles.
+
+### Whole-body CT with `clin_ct_anatomy` 🦴🫀
+
+Select `clin_ct_anatomy` to segment 127 structures in one pass, covering organs, muscles, bones, and cardiac structures. Brain is label 126 and skull is label 127. Use `clin_ct_organs` for the existing 19 organ labels, including trachea (19). The two models use different label IDs.
+
+MOOSE downloads and verifies [Fabian Isensee's published checkpoint, label definitions, and plans](https://huggingface.co/MIC-DKFZ/nnUNet_enhance-pet-1-6k-ct) on first use. The checkpoint was trained on the full ENHANCE.PET 1.6k CT cohort using a batch size of 16. Streaming inference uses the published nnU-Net plans and writes a multilabel NIfTI on the input CT grid after any DICOM conversion. Read `clin_CT_anatomy_organ_indices.json` for the label IDs, names, and SNOMED mappings.
+
+```bash
+moosez -i /path/to/ct.nii.gz -o /path/to/output -m clin_ct_anatomy
+moosez -d /path/to/dicom_subjects -m clin_ct_anatomy
+```
+
+In DICOM subject mode, put each CT series in a separate folder inside its subject folder. Subject folders (`-d`) include volume and intensity tables by default. For direct file input (`-i`), add `-s` to request these tables. Use `-sl` for separate masks in either mode.
+
+```python
+from moosez import moose
+
+segmentations, models = moose("/path/to/ct.nii.gz", "clin_ct_anatomy", output_dir="/path/to/output")
+```
+
+#### Upgrading from 3.2.2
+
+Keep specifying your models with `-m` or the Python `model_names` argument. Existing subject-folder commands continue to write statistics. Streaming can change boundary voxels because nnU-Net now maps the network scores back to the input grid before choosing each label.
+
+When you select several models, Python returns results in the requested model order. If models share a structure name, the last model in that order supplies its `-sl` file. A partially failed batch keeps the masks it wrote, records the failed cases in `MOOSE_information.json`, and returns a nonzero exit code. See the [changelog](CHANGELOG.md) for the removed workflow helpers and changes to benchmarking and multi-GPU scheduling.
+
+#### Docker model cache
+
+Mount a writable directory at `/usr/local/models` to retain downloaded models between containers. To test the current checkout while nnU-Net 2.9.0 awaits publication to PyPI, build the source image.
+
+```bash
+docker build --target source -t moosez:source .
+docker run --rm \
+  -v /path/to/models:/usr/local/models -v /path/to/data:/app/data \
+  moosez:source -i /app/data/ct.nii.gz -o /app/data/output -m clin_ct_anatomy
+```
 
 ## Supported Modalities 🩻
 
@@ -93,6 +127,7 @@ The configuration lives in `moosez.constants.ALLOWED_MODALITY_CONFIGURATIONS`.
 - Ferrara, D., Pires, M., Gutschmayer, S. et al. Sharing a whole-/total-body [18F]FDG-PET/CT dataset with CT-derived segmentations: an ENHANCE.PET initiative. Sci Data (2026). https://doi.org/10.1038/s41597-026-07218-y
 - Shiyam Sundar, L. K., Yu, J., Muzik, O., Kulterer, O., Fueger, B. J., Kifjak, D., Nakuz, T., Shin, H. M., Sima, A. K., Kitzmantl, D., Badawi, R. D., Nardo, L., Cherry, S. R., Spencer, B. A., Hacker, M., & Beyer, T. (2022). Fully-automated, semantic segmentation of whole-body <sup>18</sup>F-FDG PET/CT images based on data-centric artificial intelligence. *Journal of Nuclear Medicine*. https://doi.org/10.2967/jnumed.122.264063
 - Isensee, F., Jaeger, P.F., Kohl, S.A.A. et al. nnU-Net: a self-configuring method for deep learning-based biomedical image segmentation. Nat Methods 18, 203–211 (2021). https://doi.org/10.1038/s41592-020-01008-z
+- Isensee, F., Wasserthal, J., Shiyam Sundar, L. K., Rokuss, M., Langenberg, M., Ulrich Harsy, C., Happold, S. M., & Maier-Hein, K. H. (2026). Segment Everything, Materialize Nothing: Exact Streaming Inference for Many-Class 3D Segmentation. arXiv:2611.27630. (streaming inference and the `clin_ct_anatomy` model)
 
 
 ## Requirements ✅
@@ -105,13 +140,18 @@ Before you dive into the incredible world of MOOSE 3.2, here are a few things yo
 
 - **GPU**: If speed is your game, an NVIDIA GPU is the name! MOOSE 3.2 leverages GPU acceleration to deliver results fast. Don't worry if you don't have one, though - it will still work, just at a slower pace.
 
-- **Python**: Ensure that you have Python 3.10 or newer installed on your system. MOOSE 3.2 likes to keep up with the latest, after all!
+- **Python** 3.11 or newer.
+
+- **nnU-Net** 2.9.0 or newer (`nnunetv2>=2.9.0`) for streaming inference. While 2.9.0 awaits publication to PyPI, run the following from the MOOSE source checkout to install MOOSE with the tested upstream revision.
+   ```bash
+   python -m pip install -r requirements.txt .
+   ```
 
 So, that's it! Make sure you're geared up with these specifications, and you're all set to explore everything MOOSE 3.2 has to offer. 🚀🌐
 
 ## Installation Guide 🛠️
 
-Available on Windows, Linux, and MacOS, the installation is as simple as it gets. Follow our step-by-step guide below and set sail on your journey with MOOSE 3.2.
+The steps below install the current PyPI release on Windows, Linux, and macOS. To use the 127-structure checkpoint from this checkout, use the source install command above.
 
 ## For Linux 🐧 and Mac 🍏
 
@@ -189,20 +229,36 @@ moosez -d <path_to_image_dir> \
           clin_ct_ribs \
           clin_ct_vertebrae
  ```
-MOOSE 3.2 will handle each model one after the other—no fuss, no hassle. 🙌✨
+MOOSE 3.2 reads each image once and runs every model on it—no fuss, no hassle. 🙌✨
 
-#### *Herd Mode: Running Parallel Instances* 🦌💨💻
+Specify at least one model with `-m`. Subject-folder runs write volume and intensity CSVs by default. Use `--no-statistics` to skip them or `-sl` to write one file per structure.
 
-Got a powerful server or HPC? Let the herd roam! 🦌🚀 Use **Herd Mode** to run multiple MOOSE instances in parallel. Just add the `-herd` flag with the number of instances you wish to run simultaneously:
+#### *Image Files Instead of Subject Folders* 📄➡️📁
+
+Got a folder full of scans and no patience for subject folders? Hand MOOSE the image files (or folders of image files) with `-i` and an output folder with `-o`:
+
+```bash
+moosez -i <image_files_or_folders> -o <output_dir> -m <model_name1> [<model_name2> ...]
+```
+
+- Every image goes to every model; no modality prefix is needed. Images: `.nii.gz`, `.nii`, `.mha`, `.nrrd`; a folder contributes its image files, not its subfolders.
+- Per model and image: `<prefix>segmentation_<image name>.nii.gz`, with `<prefix>` = `clin_CT_anatomy_`, `clin_CT_organs_`, ...
+- Per model: `<prefix>organ_indices.json`.
+- With `-s`: `stats/<prefix><image name>_volume.csv` and `_CT_intensity.csv`.
+- With `-sl`: `individual_segmentations/<prefix><image name>/<structure>.nii.gz`.
+- Label maps come out on the grid and in the orientation of the input image.
+
+#### *Herd Mode: Several GPUs* 🦌💨💻
+
+Got a server with several GPUs? Let the herd roam! 🦌🚀 Add the `-herd` flag and MOOSE starts one process per GPU, each with its share of the subjects (`-herd 2` uses two GPUs):
 
 ```bash
 moosez -d <path_to_image_dir> \
        -m clin_ct_organs \
           clin_ct_ribs \
           clin_ct_vertebrae \
-       -herd 2
+       -herd
 ```
-MOOSE will run two instances at the same time, utilizing your compute power like a true multitasking pro. 💪👨‍💻👩‍💻
 
 And that's it! MOOSE 3.2 lets you process with ease and speed. ⚡✨
 
@@ -292,6 +348,23 @@ if __name__ == '__main__':
     accelerator = 'cuda'
     moose(input_file, models, output_directory, accelerator)
 ```
+
+#### *Many Images: `MoosePredictor`* 🦌🦌🦌
+
+`moose()` loads the models for every call. To segment many images, load them once:
+
+```python
+from moosez import MoosePredictor
+
+if __name__ == '__main__':
+    with MoosePredictor(['clin_ct_organs', 'clin_ct_ribs'], 'cuda') as predictor:
+        results = predictor.predict(['/path/to/ct_1.nii.gz', '/path/to/ct_2.nii.gz'])
+    # one dict per image: {model name: label map as a SimpleITK image on the input's grid}
+```
+
+- **Inputs:** `predict` takes file paths or SimpleITK images.
+- **Several modalities:** pass a dict per subject, `{'CT': ct_image, 'PT_FDG': pet_image}`; a model then gets the image of its modality.
+- **Reading ahead:** while the GPU predicts one image, threads read and preprocess the next ones and write the outputs of finished ones.
 
 #### Ready, Set, Segment! 🚀
 

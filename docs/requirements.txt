@@ -2,7 +2,7 @@ sphinx_rtd_dark_mode
 sphinxcontrib-napoleon
 Sphinx
 sphinx_rtd_theme
-nnunetv2
+-r ../requirements.txt
 nibabel
 halo
 pandas
@@ -17,10 +17,8 @@ pyfiglet
 natsort
 pillow
 colorama
-dask
 rich
 dicom2nifti
 emoji
-dask[distributed]
 opencv-python
 
