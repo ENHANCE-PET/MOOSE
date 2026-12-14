@@ -20,9 +20,8 @@ Requires nnU-Net 2.9.0 or newer (`nnunetv2>=2.9.0`).
   Plans that name `NibabelIOWithReorient` are read with `SimpleITKIOWithReorient`, which gives the same arrays.
 
 ### New
-- `clin_ct_anatomy`: one model for the 125 structures of `clin_ct_cardiac`, `clin_ct_muscles`, `clin_ct_organs`,
-  `clin_ct_peripheral_bones`, `clin_ct_ribs` and `clin_ct_vertebrae`, without brain, skull and trachea. It is the
-  default model. Its weights are installed from their archive with `-mi` (see README).
+- `clin_ct_anatomy` defaults to the published ENHANCE.PET 1.6k CT model with 127 structures, including brain and skull
+  and excluding trachea. MOOSE downloads the checkpoint and nnU-Net plans on first use.
 - `-i <files or folders> -o <folder>`: image files without subject folders. Every image goes to every model, and the
   outputs go into one folder.
 - `-mi <archive.zip>` installs a model from a zip archive that holds its model folder, and prints the model's name.

@@ -1,6 +1,6 @@
 torch
 SimpleITK
-nnunetv2>=2.9.0
+nnunetv2 @ git+https://github.com/MIC-DKFZ/nnUNet.git@3a1662f86bc873a0ade7d4dc2c28778ad71b89bf
 halo
 pydicom
 numpy

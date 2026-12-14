@@ -29,6 +29,7 @@ SINGLE_LABELS_FOLDER = 'individual_segmentations'
 # MODELS
 KEY_FOLDER_NAME = "folder_name"
 KEY_URL = "url"
+KEY_MODEL_FILES = "model_files"
 # optional per-model settings, see models.MODEL_METADATA
 KEY_READER = "reader"
 KEY_ORIENTATION = "orientation"

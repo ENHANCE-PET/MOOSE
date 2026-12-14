@@ -332,24 +332,26 @@ def main():
     performance_observer = PerformanceObserver(f'All {num_moose_compliant_subjects} subjects', ', '.join(model_names))
     if benchmark:
         performance_observer.on()
-    moose_directories = {subject: file_utilities.moose_folder_structure(subject) for subject in moose_compliant_subjects}
-    herd = 1 if args.moose_herd is None else min(args.moose_herd or device_count or 1, device_count or 1,
-                                                 num_moose_compliant_subjects)
-    if herd > 1:
-        # one process per GPU, each with every herd-th subject
-        output_manager.spinner_update(f' Predicting on {herd} GPUs')
-        with concurrent.futures.ProcessPoolExecutor(herd, mp_context=mp.get_context('spawn')) as executor:
-            shares = [executor.submit(streaming.run_subjects, moose_compliant_subjects[gpu::herd], model_names,
-                                      moose_directories, f"{accelerator}:{gpu}", None, single_labels,
-                                      args.statistics) for gpu in range(herd)]
-        for share in shares:        # a process that failed fails the run, once the others are done
-            share.result()
-    else:
-        streaming.run_subjects(moose_compliant_subjects, requested_models, moose_directories, accelerator,
-                               output_manager, single_labels, args.statistics)
-    performance_observer.record_phase("Total Processing Done")
-    if benchmark:
-        performance_observer.off()
+    try:
+        moose_directories = {subject: file_utilities.moose_folder_structure(subject) for subject in moose_compliant_subjects}
+        herd = 1 if args.moose_herd is None else min(args.moose_herd or device_count or 1, device_count or 1,
+                                                     num_moose_compliant_subjects)
+        if herd > 1:
+            # one process per GPU, each with every herd-th subject
+            output_manager.spinner_update(f' Predicting on {herd} GPUs')
+            with concurrent.futures.ProcessPoolExecutor(herd, mp_context=mp.get_context('spawn')) as executor:
+                shares = [executor.submit(streaming.run_subjects, moose_compliant_subjects[gpu::herd], model_names,
+                                          moose_directories, f"{accelerator}:{gpu}", None, single_labels,
+                                          args.statistics) for gpu in range(herd)]
+            for share in shares:    # a process that failed fails the run, once the others are done
+                share.result()
+        else:
+            streaming.run_subjects(moose_compliant_subjects, requested_models, moose_directories, accelerator,
+                                   output_manager, single_labels, args.statistics)
+        performance_observer.record_phase("Total Processing Done")
+    finally:
+        if benchmark:
+            performance_observer.off()
 
     end_total_time = time.time()
     total_elapsed_time = (end_total_time - start_total_time) / 60
@@ -429,19 +431,23 @@ def moose_files(inputs: List[str], output_directory: str, model_names: List[str]
     if benchmark:
         performance_observer.on()
     start = time.time()
-    output_manager.spinner_start(' Initiating')
-    information["models"] = streaming.run_files(image_files, output_directory, requested_models, accelerator,
-                                                output_manager, single_labels, compute_statistics)
-    system.write_information_json(information, output_directory)
-    elapsed = time.time() - start
+    try:
+        output_manager.spinner_start(' Initiating')
+        information["models"] = streaming.run_files(image_files, output_directory, requested_models, accelerator,
+                                                    output_manager, single_labels, compute_statistics)
+        system.write_information_json(information, output_directory)
+        elapsed = time.time() - start
+        performance_observer.record_phase("Total Processing Done")
+    finally:
+        if benchmark:
+            performance_observer.off()
+    if benchmark:
+        write_peak_performance(performance_observer, output_directory)
+    streaming.raise_for_failed_predictions(sum(len(model.get("failed_cases", {})) for model in information["models"].values()))
     output_manager.spinner_succeed(f'{constants.ANSI_GREEN} All predictions done! | {len(image_files)} images, '
                                    f'{len(model_names)} models: {round(elapsed / 60, 1)} min | '
                                    f'per image: {round(elapsed / len(image_files), 1)} s {constants.ANSI_RESET}')
     output_manager.log_update(f' ALL IMAGES PROCESSED in {round(elapsed, 1)} s')
-    if benchmark:
-        performance_observer.record_phase("Total Processing Done")
-        performance_observer.off()
-        write_peak_performance(performance_observer, output_directory)
 
 
 def moose(input_data: Union[str, Tuple[numpy.ndarray, Tuple[float, float, float]], SimpleITK.Image],

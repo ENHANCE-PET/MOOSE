@@ -294,7 +294,12 @@ class MoosePredictor:
     def close(self):
         """Releases the models; the predictor cannot be used afterwards."""
         with self._predictors_lock:
+            predictors = self._predictors or {}
             self._predictors = {}
+        # The streaming predictor starts a daemon weight loader; an all-invalid batch never enters inference to join it.
+        for predictor in predictors.values():
+            predictor._ensure_weights()
+            predictor.close()
         empty_cache(self.device)
 
     def __enter__(self):
@@ -465,19 +470,22 @@ def _information(output: dict) -> dict:
 
 def _run(moose: MoosePredictor, subjects: list, outputs: List[Dict[str, dict]], names: List[str],
          output_manager: system.OutputManager) -> List[Dict[str, dict]]:
-    """predict with a progress spinner; reports what failed or had no roi. Returns per subject {model identifier:
-    output} of the label maps written."""
+    """Run all eligible predictions and retain output metadata or the failure for each one."""
     def progress(index: int, identifier: str):
         output_manager.spinner_update(f'[{index + 1}/{len(subjects)}] {names[index]}: {identifier} predicted')
 
     start = time.time()
     with output_manager.manage_nnUNet_output():
         results = moose.predict(subjects, outputs, on_error='skip', progress=progress)
-    written = []
+    outcomes = []
     for name, result, output in zip(names, results, outputs):
-        written.append({identifier: output[identifier] for identifier, value in result.items() if isinstance(value, str)})
+        records = {}
+        outcomes.append(records)
         for identifier, value in result.items():
-            if isinstance(value, CaseFailure):
+            if isinstance(value, str):
+                records[identifier] = _information(output[identifier])
+            elif isinstance(value, CaseFailure):
+                records[identifier] = {"status": "failed", "stage": value.stage, "error": value.error}
                 output_manager.console_update(f"{constants.ANSI_RED} {identifier}: {name} failed ({value.stage}): "
                                               f"{value.error}{constants.ANSI_RESET}")
                 output_manager.log_update(f"     - {identifier}: {name} failed in {value.stage}:\n{value.traceback}")
@@ -487,7 +495,12 @@ def _run(moose: MoosePredictor, subjects: list, outputs: List[Dict[str, dict]], 
                 output_manager.log_update(f"     - {identifier}: {name}: organ to crop from not in initial FOV.")
     output_manager.log_update(f"   - {len(subjects)} subjects, {len(moose.requested)} models: predicted in "
                               f"{round(time.time() - start, 1)} s")
-    return written
+    return outcomes
+
+
+def raise_for_failed_predictions(count: int) -> None:
+    if count:
+        raise RuntimeError(f"{count} model prediction(s) failed. See MOOSE_information.json for details.")
 
 
 def run_subjects(subjects: List[str], requested_models: Sequence[Union[str, models.Model]],
@@ -521,13 +534,19 @@ def run_subjects(subjects: List[str], requested_models: Sequence[Union[str, mode
             'organ_indices_directory': segmentations_directory}
             for model in moose.requested if model.modality_full in files})
     with moose:
-        written = _run(moose, inputs, outputs, [os.path.basename(subject) for subject in subjects], output_manager)
-    for subject, subject_outputs in zip(subjects, written):
+        outcomes = _run(moose, inputs, outputs, [os.path.basename(subject) for subject in subjects], output_manager)
+    failed_count = 0
+    for subject, subject_outcomes in zip(subjects, outcomes):
         information = system.get_system_information()
         information["single_labels"] = single_labels
-        information["models"] = {identifier: {"model_directory": moose.models[identifier].directory, **_information(output)}
-                                 for identifier, output in subject_outputs.items()}
+        information["models"] = {identifier: {"model_directory": moose.models[identifier].directory, **record}
+                                 for identifier, record in subject_outcomes.items() if "error" not in record}
+        failures = {identifier: record for identifier, record in subject_outcomes.items() if "error" in record}
+        if failures:
+            information["failed_models"] = failures
+            failed_count += len(failures)
         system.write_information_json(information, moose_directories[subject][0])
+    raise_for_failed_predictions(failed_count)
 
 
 def collect_image_files(inputs: Sequence[str]) -> List[str]:
@@ -574,11 +593,17 @@ def run_files(image_files: List[str], output_directory: str, requested_models: S
     for model in moose.requested:
         model.organ_indices_to_json(output_directory)
     with moose:
-        written = _run(moose, image_files, outputs, stems, output_manager)
+        outcomes = _run(moose, image_files, outputs, stems, output_manager)
     information = {}
     for model in moose.requested:
-        cases = {stem: {"image_file": image_file, **_information(file_outputs[model.model_identifier])}
-                 for stem, image_file, file_outputs in zip(stems, image_files, written)
-                 if model.model_identifier in file_outputs}
-        information[model.model_identifier] = {"model_directory": model.directory, "cases": cases}
+        identifier = model.model_identifier
+        cases, failed = {}, {}
+        for stem, image_file, result in zip(stems, image_files, outcomes):
+            if identifier in result:
+                record = result[identifier]
+                destination = failed if "error" in record else cases
+                destination[stem] = {"image_file": image_file, **record}
+        information[identifier] = {"model_directory": model.directory, "cases": cases}
+        if failed:
+            information[identifier]["failed_cases"] = failed
     return information

@@ -1,8 +1,12 @@
 """The pipeline (moosez/streaming.py) with a tiny randomly initialised nnU-Net model, on CPU."""
+import hashlib
 import json
 import os
+import sys
 import threading
+from pathlib import Path
 from concurrent.futures import Future, ThreadPoolExecutor
+from contextlib import contextmanager
 from types import SimpleNamespace
 
 import numpy as np
@@ -268,7 +272,7 @@ def test_cubic_input_resampling_reaches_the_preprocessing(tmp_path, monkeypatch)
 
 
 # the reader the plans of a released model name (the others: SimpleITKIO)
-RELEASED_PLANS_READER = {"clin_ct_anatomy": "NibabelIOWithReorient"}
+RELEASED_PLANS_READER = {"clin_ct_anatomy": "SimpleITKIOWithReorient"}
 
 
 @pytest.mark.parametrize("identifier", list(models.MODEL_METADATA))
@@ -281,10 +285,15 @@ def test_every_registry_entry_runs_through_the_pipeline(identifier, tmp_path, mo
     while constants.KEY_ROI in models.MODEL_METADATA[needed[-1]]:
         needed.append(models.MODEL_METADATA[needed[-1]][constants.KEY_ROI]["model"])
     for name in needed:
-        folder = models.MODEL_METADATA[name][constants.KEY_FOLDER_NAME]
-        make_tiny_model(models_directory, RELEASED_PLANS_READER.get(name, "SimpleITKIO"), folder)
+        metadata = models.MODEL_METADATA[name]
+        folder = metadata[constants.KEY_FOLDER_NAME]
+        configuration = Path(make_tiny_model(models_directory, RELEASED_PLANS_READER.get(name, "SimpleITKIO"), folder))
+        if constants.KEY_MODEL_FILES in metadata:
+            files = {path.relative_to(configuration.parent).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+                     for path in configuration.rglob("*") if path.is_file()}
+            monkeypatch.setitem(models.MODEL_METADATA, name, {**metadata, constants.KEY_MODEL_FILES: files})
         with open(os.path.join(models_directory, folder, "model_version.json"), "w") as f:     # so nothing is downloaded
-            json.dump({"url": models.MODEL_METADATA[name][constants.KEY_URL]}, f)
+            json.dump({"url": metadata[constants.KEY_URL]}, f)
     cubic = entry.get(constants.KEY_INPUT_RESAMPLING) == constants.INPUT_RESAMPLING_CUBIC
     assert entry.get(constants.KEY_INPUT_RESAMPLING) in (None, constants.INPUT_RESAMPLING_CUBIC)
     image = synthetic_ct()
@@ -504,6 +513,8 @@ def test_a_model_archive_with_the_folder_inside_another_folder(tmp_path, monkeyp
     model = SimpleNamespace(model_identifier="clin_ct_zipped", folder_name="Dataset999_Zipped",
                             url="https://example.org/clin_ct_zipped.zip", base_directory=str(tmp_path / "models"),
                             directory=str(tmp_path / "models" / "Dataset999_Zipped"))
+    monkeypatch.setitem(models.MODEL_METADATA, model.model_identifier, {
+        constants.KEY_URL: model.url, constants.KEY_FOLDER_NAME: model.folder_name})
     models.Model._Model__download(model, system.OutputManager(False, False))
     assert sorted(os.listdir(tmp_path / "models")) == ["Dataset999_Zipped"]
     assert sorted(os.listdir(model.directory)) == ["model_version.json", "plans.json"]
@@ -633,3 +644,87 @@ def test_moosez_files_builds_and_downloads_the_models_before_the_timed_predictio
         constants.KEY_URL: f"{constants.LOCAL_URL_PREFIX}missing", constants.KEY_FOLDER_NAME: "Dataset998_Missing"})
     with pytest.raises(SystemExit):
         cli.prepare_models(["clin_ct_missing"], system.OutputManager(False, False))
+
+
+def test_model_file_download_verifies_before_installing_and_reuses_cache(tmp_path, monkeypatch):
+    source = tmp_path / "source"
+    configuration = Path(make_tiny_model(str(source)))
+    files = {path.relative_to(configuration.parent).as_posix(): path.read_bytes()
+             for path in configuration.rglob("*") if path.is_file()}
+    base_url = "https://example.test/tiny-model"
+    monkeypatch.setitem(models.MODEL_METADATA, TINY_MODEL, {
+        constants.KEY_URL: base_url,
+        constants.KEY_FOLDER_NAME: TINY_FOLDER,
+        constants.KEY_MODEL_FILES: {path: hashlib.sha256(data).hexdigest() for path, data in files.items()},
+    })
+    bad_checkpoint = True
+    requested = []
+
+    @contextmanager
+    def get(url, *, stream, timeout):
+        relative = url.removeprefix(base_url + "/")
+        requested.append(relative)
+        data = b"corrupt" if bad_checkpoint and relative.endswith(".pth") else files[relative]
+        yield SimpleNamespace(headers={"Content-Length": str(len(data))}, raise_for_status=lambda: None,
+                              iter_content=lambda chunk_size: [data])
+
+    cache = tmp_path / "cache"
+    monkeypatch.setattr(models.requests, "get", get)
+    manager = system.OutputManager(False, False)
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+        models.Model(TINY_MODEL, manager, base_directory=cache)
+    assert list(cache.iterdir()) == []
+
+    bad_checkpoint = False
+    requested.clear()
+    model = models.Model(TINY_MODEL, manager, base_directory=cache)
+    assert model.organ_indices == dict(enumerate(TINY_LABELS, 1))
+    assert sorted(requested) == sorted(files)
+    requested.clear()
+    models.Model(TINY_MODEL, manager, base_directory=cache)
+    assert requested == []
+
+
+def test_mixed_file_batch_reports_the_failed_input(tiny_model, tmp_path, monkeypatch):
+    from moosez import moosez
+
+    good = tmp_path / "good.nii.gz"
+    bad = tmp_path / "bad.nii.gz"
+    output = tmp_path / "output"
+    SimpleITK.WriteImage(synthetic_ct(), str(good))
+    bad.write_bytes(b"invalid image")
+    monkeypatch.setattr(system, "check_device", lambda manager: ("cpu", 0))
+    with pytest.raises(RuntimeError, match="failed"):
+        moosez.moose_files([str(bad), str(good)], str(output), [tiny_model], system.OutputManager(False, False))
+    model = json.loads((output / "MOOSE_information.json").read_text())["models"][tiny_model]
+    assert os.path.isfile(model["cases"]["good"]["segmentation_file"])
+    cases = model["failed_cases"]
+    assert cases["bad"]["image_file"] == str(bad)
+    assert cases["bad"]["status"] == "failed"
+    assert cases["bad"]["stage"] == "load"
+    assert cases["bad"]["error"]
+
+
+def test_failed_subject_batch_writes_failure_and_stops_benchmark(tiny_model, tmp_path, monkeypatch):
+    from moosez import moosez as cli
+
+    parent = tmp_path / "subjects"
+    bad = parent / "subject"
+    bad.mkdir(parents=True)
+    (bad / "CT_bad.nii.gz").write_bytes(b"invalid image")
+    observer = cli.PerformanceObserver()
+    monkeypatch.setattr(cli, "PerformanceObserver", lambda *_: observer)
+    monkeypatch.setattr(system, "check_device", lambda manager: ("cpu", 0))
+    monkeypatch.setattr(sys, "argv", ["moosez", "-d", str(parent), "-m", tiny_model, "-b"])
+    try:
+        with pytest.raises(RuntimeError, match="failed"):
+            cli.main()
+        assert observer.monitoring_thread is not None
+        assert not observer.monitoring_thread.is_alive()
+    finally:
+        if observer.monitoring:
+            observer.off()
+    information_path, = bad.glob("moosez-*/MOOSE_information.json")
+    information = json.loads(information_path.read_text())
+    assert information["failed_models"][tiny_model]["stage"] == "load"
+    assert information["failed_models"][tiny_model]["status"] == "failed"

@@ -1,3 +1,4 @@
+import hashlib
 import os
 import json
 import zipfile
@@ -5,17 +6,19 @@ import requests
 import shutil
 import tempfile
 from typing import Tuple, List, Dict, Sequence
+from pathlib import Path
 from moosez import system
 from moosez.constants import (KEY_FOLDER_NAME, KEY_URL, KEY_READER, KEY_ORIENTATION, KEY_INPUT_RESAMPLING, KEY_ROI,
                               INPUT_RESAMPLING_CUBIC, FILE_NAME_DATASET_JSON, FILE_NAME_PLANS_JSON, ANSI_GREEN,
                               ANSI_RESET, ALLOWED_MODALITY_CONFIGURATIONS, LOCAL_URL_PREFIX, SUPPORTED_READERS,
-                              SIMPLEITK_READER_FOR)
+                              SIMPLEITK_READER_FOR, KEY_MODEL_FILES)
 from moosez.mappings import SNOMED
 
 
 # Every model is an nnU-Net model folder and runs through nnU-Net's streaming predictor (moosez/streaming.py) the way
 # its plans say - reader (orientation; constants.SIMPLEITK_READER_FOR), preprocessing, resampling - unless its entry
 # says otherwise:
+#   KEY_MODEL_FILES        paths and SHA-256 digests for a model published as individual files
 #   KEY_READER             the nnU-Net reader / writer to use instead of the plans' one
 #   KEY_ORIENTATION        the orientation a reorienting reader brings the images into (default: RAS)
 #   KEY_INPUT_RESAMPLING   INPUT_RESAMPLING_CUBIC: moosez resamples the input to the model's spacing (cubic B-spline on
@@ -32,14 +35,19 @@ RAS_CUBIC = {KEY_READER: "SimpleITKIOWithReorient", KEY_INPUT_RESAMPLING: INPUT_
 # with the newer models on LAS arrays, so they get LAS. The models that mirror at test time do not depend on it.
 
 MODEL_METADATA = {
-    # One model for the 125 structures of the ENHANCE.PET 1.6k release (the six clin_ct_{cardiac, muscles, organs,
-    # peripheral_bones, ribs, vertebrae} models without brain, skull and trachea). Trained with the current nnU-Net:
-    # its plans name the reorienting reader (NibabelIOWithReorient, read with SimpleITKIOWithReorient here) and the
-    # resampling it was trained with, so the entry needs nothing else.
-    # Its weights are placed into the models directory by hand (local URL).
+    # Fabian Isensee's published 127-structure model. Its plans specify the reader and preprocessing.
     "clin_ct_anatomy": {
-        KEY_URL: f"{LOCAL_URL_PREFIX}clin_ct_anatomy_302_fold5_ras",
-        KEY_FOLDER_NAME: "Dataset302_Enhance-PET-1_6k_v2_CTOnly",
+        KEY_URL: ("https://huggingface.co/MIC-DKFZ/nnUNet_enhance-pet-1-6k-ct/resolve/"
+                  "3d22040c71ea65359f72a8d418b280f20b24794f/Dataset302_Enhance-PET-1_6k_CT"),
+        KEY_FOLDER_NAME: "Dataset302_Enhance-PET-1_6k_CT",
+        KEY_MODEL_FILES: {
+            "nnUNetTrainer__nnUNetPlans_torchres__3d_fullres/plans.json":
+                "a3025bc940fe0f29635b6a073140ff1ccba241be7598bda4532c69e8544dd24c",
+            "nnUNetTrainer__nnUNetPlans_torchres__3d_fullres/dataset.json":
+                "cd9b275f67cfaaaaa20a102406158d9e1002793c4d64f65377394209dde64a81",
+            "nnUNetTrainer__nnUNetPlans_torchres__3d_fullres/fold_all/checkpoint_final.safetensors":
+                "bf6233b45bd71e2d9f0440944675edab73fe51a1fcdab245c8a20372dd6f96f6",
+        },
     },
     "clin_ct_body": {
         KEY_URL: "https://github.com/ENHANCE-PET/MOOSE/releases/download/moosez-v.3.1.3/clin_ct_body_27112023.zip",
@@ -177,6 +185,13 @@ MODEL_METADATA = {
 AVAILABLE_MODELS = MODEL_METADATA.keys()
 
 
+def verify_model_file(path: Path, expected_digest: str) -> None:
+    with path.open("rb") as file:
+        digest = hashlib.file_digest(file, "sha256").hexdigest()
+    if digest != expected_digest:
+        raise ValueError(f"SHA-256 mismatch for {path.name}")
+
+
 class Model:
     def __init__(self, model_identifier: str, output_manager: system.OutputManager, base_directory: str = None):
         if base_directory is None:
@@ -285,6 +300,11 @@ class Model:
         Download and extract the model if it does not exist locally
         or if the existing folder has a different URL recorded.
         """
+        model_files = MODEL_METADATA[self.model_identifier].get(KEY_MODEL_FILES)
+        if model_files:
+            self.__download_model_files(model_files, output_manager)
+            return
+
         # Weights placed by hand: use them as they are, never remove them
         if self.url.startswith(LOCAL_URL_PREFIX):
             if not os.path.isdir(self.directory):
@@ -374,6 +394,49 @@ class Model:
 
         output_manager.log_update(f"    - {self.model_identifier} - setup complete.")
         output_manager.console_update(f"{ANSI_GREEN} {self.model_identifier} - setup complete. {ANSI_RESET}")
+
+    def __download_model_files(self, model_files: Dict[str, str], output_manager: system.OutputManager):
+        destination = Path(self.directory)
+        if destination.exists():
+            version_path = destination / "model_version.json"
+            if version_path.is_file():
+                with version_path.open() as file:
+                    if json.load(file).get("url") != self.url:
+                        raise ValueError(f"Unexpected source for {self.model_identifier} at {destination}")
+                for relative_path in model_files:
+                    if not (destination / relative_path).is_file():
+                        raise FileNotFoundError(destination / relative_path)
+            else:
+                # Models copied into the cache by hand can use the same published files.
+                for relative_path, digest in model_files.items():
+                    verify_model_file(destination / relative_path, digest)
+            return
+
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        progress = output_manager.create_file_progress_bar()
+        with progress, tempfile.TemporaryDirectory(dir=destination.parent) as staging:
+            incoming = Path(staging) / destination.name
+            for relative_path, digest in model_files.items():
+                path = incoming / relative_path
+                path.parent.mkdir(parents=True, exist_ok=True)
+                with requests.get(f"{self.url}/{relative_path}", stream=True, timeout=(10, 60)) as response:
+                    response.raise_for_status()
+                    size = response.headers.get("Content-Length")
+                    task = progress.add_task(f"Downloading {path.name}", total=int(size) if size else None)
+                    with path.open("wb") as file:
+                        for chunk in response.iter_content(chunk_size=1024 * 1024):
+                            file.write(chunk)
+                            progress.update(task, advance=len(chunk))
+                verify_model_file(path, digest)
+            with (incoming / "model_version.json").open("w") as file:
+                json.dump({"url": self.url}, file)
+            try:
+                incoming.rename(destination)
+            except OSError:
+                # Another process may have installed the model while this one downloaded it.
+                if not all((destination / path).is_file() for path in model_files):
+                    raise
+        output_manager.log_update(f"    - {self.model_identifier} - setup complete.")
 
     def __get_organ_indices(self) -> Dict[int, str]:
         labels = self.dataset.get('labels', {})
@@ -481,6 +544,8 @@ def install_model_archive(archive_path: str, output_manager: system.OutputManage
             zip_ref.extractall(extraction_directory)
         for folder_name, path in find_model_folders(extraction_directory, list(identifiers)).items():
             identifier, directory = identifiers[folder_name], os.path.join(base_directory, folder_name)
+            for relative_path, digest in MODEL_METADATA[identifier].get(KEY_MODEL_FILES, {}).items():
+                verify_model_file(Path(path) / relative_path, digest)
             if os.path.exists(directory):
                 shutil.rmtree(directory)
             shutil.move(path, directory)

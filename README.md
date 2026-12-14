@@ -34,7 +34,7 @@ MOOSE 3.2 offers a wide range of segmentation models catering to various clinica
 
 | **Model Name**        | **Intensities and Regions**                                                                                                                                                                                                                           |
 |-----------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `clin_ct_anatomy`     | The 125 structures of `clin_ct_cardiac`, `clin_ct_muscles`, `clin_ct_organs`, `clin_ct_peripheral_bones`, `clin_ct_ribs` and `clin_ct_vertebrae` in one model, without brain, skull and trachea. Ids 1-125 follow that order (1-13 cardiac, 14-23 muscles, 24-40 organs, 41-70 peripheral bones, 71-97 ribs, 98-125 vertebrae); names in `clin_CT_anatomy_organ_indices.json`. The default model, see [below](#the-default-model-clin_ct_anatomy-). |
+| `clin_ct_anatomy`     | The 127-structure ENHANCE.PET 1.6k CT model, including brain and skull and excluding trachea. Label names are written to `clin_CT_anatomy_organ_indices.json`. This is the default model. |
 | `clin_ct_body`        | 1:Legs, 2:Body, 3:Head, 4:Arms                                                                                                                                                                                                                        |
 | `clin_ct_cardiac`     | 1: heart_myocardium, 2: heart_atrium_left, 3: heart_atrium_right, 4: heart_ventricle_left, 5: heart_ventricle_right, 6: aorta, 7: iliac_artery_left, 8: iliac_artery_right, 9: iliac_vena_left, 10: iliac_vena_right, 11: inferior_vena_cava, 12: portal_splenic_vein, 13: pulmonary_artery|
 | `clin_ct_digestive`   | 1: colon, 2: duodenum, 3: esophagus, 4: small_bowel                                                                                                                                                                  |                                                                                      
@@ -59,13 +59,7 @@ Each model is designed to provide high-quality segmentation with MOOSE 3.2's opt
 
 `clin_ct_anatomy` runs when no model is named (`-m` left out, `moose(image)`). One model does the work of the six models it replaces, in a single pass over the image.
 
-- **Weights:** not downloaded automatically. Install them once from the model archive; moosez puts them into the models folder of the installed package and names the model:
-   ```bash
-   moosez -mi enhance_pet_125class_resenc192.zip          # -> Installed clin_ct_anatomy
-   moosez -i <image_files_or_folders> -o <output_dir> -m clin_ct_anatomy
-   ```
-  `-m clin_ct_anatomy` can be left out: it is the default model.
-- **Licence of these weights:** CC BY-NC 4.0, because part of the training data carries that licence. The other models keep the licence in the badge above.
+On first use, MOOSE downloads the checkpoint, label definitions, and plans from the [MIC-DKFZ model repository](https://huggingface.co/MIC-DKFZ/nnUNet_enhance-pet-1-6k-ct). The checkpoint was trained on all cases with a batch size of 16. Inference uses the published nnU-Net plans.
 
 ## Supported Modalities 🩻
 
@@ -116,19 +110,18 @@ Before you dive into the incredible world of MOOSE 3.2, here are a few things yo
 
 - **GPU**: If speed is your game, an NVIDIA GPU is the name! MOOSE 3.2 leverages GPU acceleration to deliver results fast. Don't worry if you don't have one, though - it will still work, just at a slower pace.
 
-- **Python**: Ensure that you have Python 3.10 or newer installed on your system. MOOSE 3.2 likes to keep up with the latest, after all!
+- **Python** 3.11 or newer.
 
-- **nnU-Net**: 2.9.0 or newer (`nnunetv2>=2.9.0`), which brings the streaming inference. Until nnU-Net 2.9.0 is on PyPI, install it from GitHub first, then MOOSE:
+- **nnU-Net** 2.9.0 or newer (`nnunetv2>=2.9.0`) for streaming inference. While 2.9.0 awaits publication to PyPI, run the following from the MOOSE source checkout to install MOOSE with the tested upstream revision.
    ```bash
-   python -m pip install git+https://github.com/MIC-DKFZ/nnUNet.git
-   python -m pip install <path_to_this_folder>
+   python -m pip install -r requirements.txt .
    ```
 
 So, that's it! Make sure you're geared up with these specifications, and you're all set to explore everything MOOSE 3.2 has to offer. 🚀🌐
 
 ## Installation Guide 🛠️
 
-Available on Windows, Linux, and MacOS, the installation is as simple as it gets. Follow our step-by-step guide below and set sail on your journey with MOOSE 3.2.
+The steps below install the current PyPI release on Windows, Linux, and macOS. To use the 127-structure checkpoint from this checkout, use the source install command above.
 
 ## For Linux 🐧 and Mac 🍏
 
