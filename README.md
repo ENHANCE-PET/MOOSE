@@ -91,7 +91,7 @@ Please cite the software and methods you used. If you also used the ENHANCE.PET 
 
 ## Community
 
-MOOSE started with the [Quantitative Imaging and Medical Physics (QIMP) team](https://mpbmt.meduniwien.ac.at/en/about-us/research-groups/quantitative-imaging-and-medical-physics-team/) at the Medical University of Vienna. Today, [DIGITX](https://thedigitxlab.com/) at LMU Munich maintains MOOSE. The project is part of [ENHANCE.PET](https://enhance.pet/), an open-source initiative.
+MOOSE started with the [Quantitative Imaging and Medical Physics (QIMP) team](https://mpbmt.meduniwien.ac.at/en/about-us/research-groups/quantitative-imaging-and-medical-physics-team/) at the Medical University of Vienna. Today, [DIGITX](https://thedigitxlab.com/) at LMU Munich develops and maintains MOOSE. The project is part of [ENHANCE.PET](https://enhance.pet/), an open-source initiative.
 
 If a command goes sideways, start with the [FAQ](FAQ.md), [join us on Discord](https://discord.gg/9uTHYhWCA5) or [open an issue](https://github.com/ENHANCE-PET/MOOSE/issues).
 
