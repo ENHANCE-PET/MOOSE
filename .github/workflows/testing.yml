@@ -44,7 +44,9 @@ jobs:
     - uses: actions/checkout@v5
 
     - name: Build the source image
-      run: docker build --target source -t moosez:source .
+      run: |
+        export DOCKER_CONFIG="$(mktemp -d)"
+        docker build --target source -t moosez:source .
 
     - name: Check CLI and model cache
       run: |
@@ -60,3 +62,10 @@ jobs:
         assert len(model.organ_indices) == 127
         assert model.organ_indices[126] == "brain" and model.organ_indices[127] == "skull"
         '
+
+    - name: Segment the bundled CT and verify the mask
+      run: |
+        docker run --rm -v "$RUNNER_TEMP/moose-models:/usr/local/models" \
+          -v "$PWD/examples/ct:/demo/examples/ct:ro" -v "$PWD/scripts:/demo/scripts:ro" \
+          -e OMP_NUM_THREADS=3 -e ITK_GLOBAL_DEFAULT_NUMBER_OF_THREADS=3 -e nnUNet_compile=f \
+          --entrypoint python moosez:source /demo/scripts/check_install.py --current-env --expect-device cpu

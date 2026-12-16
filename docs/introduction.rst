@@ -1,15 +1,18 @@
-Introduction to MOOSE 2.0
-=========================
+About MOOSE
+===========
 
-MOOSE 2.0: The Next Dimension in 3D Medical Image Segmentation
--------------------------------------------------------------
+MOOSE segments anatomical structures in 3D medical images. It writes a mask on
+the image grid and a dictionary that maps each label to a structure. LMU
+Munich maintains the project.
 
-Rooted deeply in data-centric AI principles, MOOSE 2.0 represents our latest response to the evolving needs of both preclinical and clinical imaging communities.
+Choose a model for your :ref:`image type and task <supported-inputs>`. For CT, use
+``clin_ct_lungs`` for lung lobes or ``clin_ct_organs`` for the organ set
+that includes the trachea. For a PET/CT study, give these models the CT
+series. Use the command line for a single scan or a collection of studies.
+Use the Python API to work with images in memory.
 
-**Key Features:**
-- **Lean and Adaptable:** Designed for efficiency, MOOSE 2.0 adapts seamlessly across various operating systems.
-- **Performance Boost:** Experience speeds up to 5 times faster than before.
-- **Data-Driven:** Empowered by a vast dataset, MOOSE 2.0 delivers precision and reliability.
-- **Versatile Usage:** Whether you prefer command-line tools or Python libraries, MOOSE 2.0 accommodates your workflow.
+These pages describe the streaming preview on the ``main`` branch.
+Existing users should review the :ref:`upgrade notes <upgrading>` for changes
+to lung laterality, DICOM label metadata and batch processing.
 
-We're not merely upgrading; we're revolutionizing how you approach segmentation tasks. Join us in this exciting journey.
+Start with :doc:`installation` to run the bundled CT example in Python or Docker.

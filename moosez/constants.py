@@ -69,15 +69,14 @@ ENHANCE_URLS = {
 
 
 USAGE_MESSAGE = """
-Usage:
-  moosez -i <IMAGE_FILES_OR_FOLDERS> -o <OUTPUT_DIRECTORY> -m <MODEL_NAMES> [-s]
-  moosez -d <MAIN_DIRECTORY> -m <MODEL_NAMES> [--no-statistics]
-Example:
-  moosez -i /Documents/CTs/ -o /Documents/CT_segmentations/ -m clin_ct_anatomy
-  moosez -d /Documents/Data_to_moose/ -m clin_ct_organs
-  moosez -d /Documents/Data_to_moose/ -m clin_ct_organs clin_ct_ribs clin_ct_muscles 
-  moosez -d /Documents/Data_to_moose/ -m clin_ct_organs clin_ct_ribs clin_ct_muscles -herd 2
+MOOSE segments 3D images using nnU-Net streaming inference.
 
-Description:
-  MOOSE (Multi-organ objective segmentation) - A data-centric AI solution that
-  generates multilabel organ segmentations for systemic TB whole-person research."""
+Examples
+  moosez -i ct.nii.gz -o results -m clin_ct_organs
+  moosez -d subjects -m clin_ct_lungs
+  moosez -d subjects -m clin_ct_organs clin_ct_ribs -herd 2
+  moosez -md clin_ct_organs
+
+Use -d for DICOM subject folders. Use -i and -o for image files.
+See https://github.com/ENHANCE-PET/MOOSE/blob/main/UPGRADING.md for orientation
+corrections, model cache reuse and changes to DICOM label metadata."""

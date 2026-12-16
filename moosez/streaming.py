@@ -2,27 +2,19 @@
 # -*- coding: utf-8 -*-
 
 """
-The moosez inference pipeline. Every model is an nnU-Net model and runs through nnU-Net's streaming predictor:
+MOOSE uses nnU-Net streaming inference for every model.
 
-    model = { nnU-Net model folder, reader, input resampling, roi: { model, crop_labels, keep_label } or none }
-                                                                                              (models.MODEL_METADATA)
-    segment(model, image):
-        slab = the slices that hold crop_labels in segment(roi model, image)                  # only models with a roi
-        seg  = nnU-Net on image[slab]: the model's preprocessing, sliding window, the logits resampled to the input
-               grid, argmax (nnUNetPredictorStreaming)
-        seg -> pasted into the full grid (the slices of keep_label)
+Each image is read once. The model reader brings it into the training orientation.
+For models that require cubic input resampling, :func:`resample_cubic` applies
+the same interpolation used during training. A model with a region of interest
+uses a preliminary segmentation to select the relevant slices.
 
-    per image:  read once -> segment(model, image) for every requested model -> label map, -sl files, statistics
+nnU-Net resamples the network scores to the input grid before selecting labels.
+MOOSE restores the original orientation and places cropped predictions back
+on the full grid. :func:`export_case` writes masks and optional statistics.
 
-The label maps come out on the input image's grid and in its orientation: nnU-Net resamples the logits, so moosez
-neither resamples label maps nor splits images into chunks. What moosez adds to nnU-Net is in this file: the image <-> array adapters
-(the model's reader brings every image into the orientation the model was trained in, and the label map back), the
-cubic input resampling of the models that were trained on images moosez had resampled (resample_cubic), the roi step
-and the outputs (export_case).
-
-All models of a call are loaded once (MoosePredictor), while the first images are read. Threads of this process read
-and preprocess the next images and write the outputs of the finished ones while the GPU predicts; SimpleITK, numpy and
-torch release the GIL.
+:class:`MoosePredictor` loads each model once per session. Worker threads read
+and preprocess upcoming images and write finished results during prediction.
 """
 
 import functools
@@ -125,9 +117,10 @@ def zoom_operator(n_in: int, n_out: int) -> torch.Tensor:
 def resample_cubic(data: Union[np.ndarray, torch.Tensor], new_shape: Sequence[int], current_spacing=None,
                    new_spacing=None, device: Union[str, torch.device] = 'cpu') -> np.ndarray:
     """
-    An input resampling function for nnU-Net's preprocessing (resampling_fn_data): data (c, x, y, z) to
-    (c, *new_shape), cubic on every axis, as matrix products with zoom_operator on device. The axes go in the order of
-    their reduction and the first one in pieces, so the image at its full resolution never sits on the device.
+    Resample channel-first input to ``(c, *new_shape)`` with cubic interpolation.
+
+    Apply :func:`zoom_operator` on each axis, starting with the largest reduction.
+    Processing the first axis in pieces limits device memory usage.
     """
     data = torch.as_tensor(data)
     for axis in sorted(range(len(new_shape)), key=lambda a: new_shape[a] / data.shape[a + 1]):

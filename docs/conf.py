@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.abspath('..'))
 project = 'MOOSE'
 copyright = '2023, Quantitative Imaging and Medical Physics Team, Medical University of Vienna'
 author = 'Lalith Kumar Shiyam Sundar | Sebastian Gutschmayer | Manuel Pires'
-release = '2.0'
+release = 'Streaming preview'
 
 # Extensions
 extensions = [
@@ -34,12 +34,13 @@ exclude_patterns = ['_build', 'Thumbs.db', '.DS_Store']
 
 # Theme and static files
 html_theme = "sphinx_rtd_theme"
+html_show_copyright = False
 html_static_path = ['_static']
 
 # GitHub linking for "Edit on Github" feature
 html_context = {
     "display_github": True,
-    "github_user": "LalithShiyam",
+    "github_user": "ENHANCE-PET",
     "github_repo": "MOOSE",
     "github_version": "main",
     "conf_py_path": "/docs/",
@@ -52,12 +53,11 @@ def linkcode_resolve(domain, info):
     if not info['module']:
         return None
     filename = info['module'].replace('.', '/')
-    return f"https://github.com/LalithShiyam/MOOSE/blob/main/{filename}.py"
+    return f"https://github.com/ENHANCE-PET/MOOSE/blob/main/{filename}.py"
 
 
 html_theme_options = {
     "style_nav_header_background": "#343131",  # Optional: Change the navbar header color
-    "dark_mode_theme": "darkly",  # Optional: Set the dark mode theme to "darkly"
 }
 
 html_css_files = [

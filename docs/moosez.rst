@@ -12,10 +12,10 @@ moosez.constants module
    :undoc-members:
    :show-inheritance:
 
-moosez.display module
----------------------
+moosez.system module
+--------------------
 
-.. automodule:: moosez.display
+.. automodule:: moosez.system
    :members:
    :undoc-members:
    :show-inheritance:
@@ -76,10 +76,10 @@ moosez.streaming module
    :undoc-members:
    :show-inheritance:
 
-moosez.resources module
------------------------
+moosez.models module
+--------------------
 
-.. automodule:: moosez.resources
+.. automodule:: moosez.models
    :members:
    :undoc-members:
    :show-inheritance:

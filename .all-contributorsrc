@@ -110,6 +110,16 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "FabianIsensee",
+      "name": "Fabian Isensee",
+      "avatar_url": "https://avatars.githubusercontent.com/u/11302164?v=4",
+      "profile": "https://github.com/FabianIsensee",
+      "contributions": [
+        "code",
+        "research"
+      ]
     }
   ],
   "commitType": "docs",
