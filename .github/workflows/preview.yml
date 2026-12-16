@@ -24,6 +24,12 @@ jobs:
           test "$(git rev-parse HEAD)" = "$REVISION"
           test "$(curl -sS -o /dev/null -w '%{http_code}' https://hub.docker.com/v2/repositories/lalithshiyam/moosez/tags/preview-fe4ca73)" = 404
 
+      - name: Sign in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
       - name: Build the Linux x86-64 source image
         run: |
           docker build --platform linux/amd64 --target source \
@@ -75,12 +81,6 @@ jobs:
           assert ids and ids.issubset(map(int, labels))
           print("PASS", image.GetSize(), len(ids), "labels", np.count_nonzero(a), "foreground voxels")
           PY
-
-      - name: Sign in to Docker Hub
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
 
       - name: Publish only this preview and confirm remote digest
         run: |
