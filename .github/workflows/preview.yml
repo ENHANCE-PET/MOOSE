@@ -1,89 +1,56 @@
-name: Test and publish MOOSE preview fe4ca73
+name: Verify the public MOOSE preview on a fresh Linux runner
 on:
   push:
     branches: [docker-preview/fe4ca73]
 permissions:
   contents: read
-concurrency: docker-preview-fe4ca73
 env:
-  REVISION: fe4ca73c628052ef97334e95cbc866998645f4d7
   IMAGE: lalithshiyam/moosez:preview-fe4ca73
+  DIGEST: sha256:ececa1c107f0e768525f01b22271aee9896512b69e905ae308ea45b4e8b2b23e
 jobs:
-  preview:
-    if: github.repository == 'ENHANCE-PET/MOOSE'
+  verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ env.REVISION }}
+          ref: e4e8707b7616c4b3e19b58181e389461ea7f9128
           persist-credentials: false
-
-      - name: Confirm the source commit and unused preview tag
+      - name: Pull from Docker Hub and verify the published image
         run: |
-          test "$(git rev-parse HEAD)" = "$REVISION"
-          test "$(curl -sS -o /dev/null -w '%{http_code}' https://hub.docker.com/v2/repositories/lalithshiyam/moosez/tags/preview-fe4ca73)" = 404
-
-      - name: Sign in to Docker Hub
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
-
-      - name: Build the Linux x86-64 source image
-        run: |
-          docker build --platform linux/amd64 --target source \
-            --label org.opencontainers.image.source=https://github.com/ENHANCE-PET/MOOSE \
-            --label org.opencontainers.image.revision="$REVISION" \
-            --label org.opencontainers.image.version=preview-fe4ca73 \
-            -t "$IMAGE" .
-          docker image inspect "$IMAGE" --format '{{.Id}} {{.Architecture}}'
-          docker run --rm --network none --entrypoint python "$IMAGE" -m pip check
-          docker run --rm --network none "$IMAGE" -h > "$RUNNER_TEMP/usage.txt"
+          export DOCKER_CONFIG="$(mktemp -d)"
+          docker pull "$IMAGE"
+          docker image inspect "$IMAGE" --format '{{json .RepoDigests}}' | grep -F "$DIGEST"
+          docker image inspect "$IMAGE" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' | grep fe4ca73c628052ef97334e95cbc866998645f4d7
+          docker run --rm "$IMAGE" -h > "$RUNNER_TEMP/usage.txt"
           grep 'clin_ct_lungs' "$RUNNER_TEMP/usage.txt"
           grep 'clin_ct_anatomy' "$RUNNER_TEMP/usage.txt"
 
-      - name: Fetch and verify the anatomy and lung models
+      - name: Check CT lung predictions offline in patient coordinates
         run: |
-          mkdir -p "$RUNNER_TEMP/cache" "$RUNNER_TEMP/out"
-          docker run --rm -v "$RUNNER_TEMP/cache:/usr/local/models" "$IMAGE" \
-            -md clin_ct_lungs clin_ct_anatomy clin_ct_organs -v-off
-          docker run -i --rm --network none -v "$RUNNER_TEMP/cache:/usr/local/models:ro" \
-            --entrypoint python "$IMAGE" - <<'PY'
-          from moosez.models import Model
-          from moosez.system import OutputManager
-          from nnunetv2.inference.predict_streaming import nnUNetPredictorStreaming
-          import torch
-          assert torch.version.cuda
-          print("CUDA runtime", torch.version.cuda)
-          for name, count in (("clin_ct_lungs", 5), ("clin_ct_anatomy", 127)):
-              m = Model(name, OutputManager(False, False))
-              assert len(m.organ_indices) == count
-              print(name, count)
-          PY
-
-      - name: Run a real offline inference and check the CT grid
-        run: |
-          docker run --rm --network none -v "$RUNNER_TEMP/cache:/usr/local/models:ro" \
-            -v "$GITHUB_WORKSPACE/tests/data:/input:ro" -v "$RUNNER_TEMP/out:/output" \
+          mkdir -p "$RUNNER_TEMP/models" "$RUNNER_TEMP/output"
+          docker run --rm -v "$RUNNER_TEMP/models:/usr/local/models" "$IMAGE" -md clin_ct_lungs -v-off
+          docker run --rm --network none -v "$RUNNER_TEMP/models:/usr/local/models:ro" \
+            -v "$PWD/examples/ct:/input:ro" -v "$RUNNER_TEMP/output:/output" \
             -e OMP_NUM_THREADS=3 -e ITK_GLOBAL_DEFAULT_NUMBER_OF_THREADS=3 -e nnUNet_compile=f \
-            "$IMAGE" -i /input -o /output -m clin_ct_organs -v-off
-          docker run -i --rm --network none -v "$GITHUB_WORKSPACE/tests/data:/input:ro" \
-            -v "$RUNNER_TEMP/out:/output:ro" --entrypoint python "$IMAGE" - <<'PY'
-          import json, pathlib, SimpleITK as sitk, numpy as np
-          src, dst = pathlib.Path("/input"), pathlib.Path("/output")
-          image = sitk.ReadImage(str(next(src.glob("*.nii.gz"))))
-          mask = sitk.ReadImage(str(next(dst.glob("*segmentation*.nii.gz"))))
-          assert image.IsSameImageGeometryAs(mask, 1e-4, 1e-5)
-          labels = json.loads(next(dst.glob("*organ_indices.json")).read_text())["organ_indices"]
-          a = sitk.GetArrayViewFromImage(mask)
-          ids = set(np.unique(a)) - {0}
-          assert ids and ids.issubset(map(int, labels))
-          print("PASS", image.GetSize(), len(ids), "labels", np.count_nonzero(a), "foreground voxels")
+            "$IMAGE" -i /input -o /output -m clin_ct_lungs -v-off
+          docker run -i --rm --network none -v "$PWD/examples/ct:/input:ro" \
+            -v "$RUNNER_TEMP/output:/output:ro" --entrypoint python "$IMAGE" - <<'PY'
+          from pathlib import Path
+          import SimpleITK as sitk, json
+          v = sitk.ReadImage(str(next(Path("/input").glob("*.nii.gz"))))
+          m = sitk.ReadImage(str(next(Path("/output").glob("*segmentation*.nii.gz"))))
+          assert v.IsSameImageGeometryAs(m, 1e-4, 1e-5)
+          labels = json.loads(next(Path("/output").glob("*organ_indices.json")).read_text())["organ_indices"]
+          stats = sitk.LabelShapeStatisticsImageFilter()
+          stats.Execute(m)
+          assert set(stats.GetLabels()) == set(range(1,6))
+          middle = v.TransformContinuousIndexToPhysicalPoint([(n-1)/2 for n in v.GetSize()])[0]
+          for i in stats.GetLabels():
+              name = labels[str(i)]["name"]
+              x = stats.GetCentroid(i)[0]
+              print(i, name, round(x, 2), "mm along LPS x", stats.GetNumberOfPixels(i), "voxels")
+              assert (name.endswith("_left") and x > middle) or (name.endswith("_right") and x < middle)
+          assert labels["4"]["name"] == "lung_middle_lobe_right"
+          print("PASS: sample geometry, 5 lobe IDs, laterality by physical centroid")
           PY
-
-      - name: Publish only this preview and confirm remote digest
-        run: |
-          test "$(curl -sS -o /dev/null -w '%{http_code}' https://hub.docker.com/v2/repositories/lalithshiyam/moosez/tags/preview-fe4ca73)" = 404
-          docker push "$IMAGE"
-          docker buildx imagetools inspect "$IMAGE" | tee -a "$GITHUB_STEP_SUMMARY"
