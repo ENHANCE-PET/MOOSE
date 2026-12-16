@@ -22,6 +22,7 @@ from moosez.constants import ANSI_VIOLET, ANSI_RESET
 
 # ----------------------------------------------------------------------------------------------------------------------
 # Author: Lalith Kumar Shiyam Sundar
+# Copyright 2022, Quantitative Imaging and Medical Physics Team, Medical University of Vienna
 # Institution: Medical University of Vienna
 # Research Group: Quantitative Imaging and Medical Physics (QIMP) Team
 # Date: 13.02.2023
@@ -189,26 +190,20 @@ class OutputManager:
         self.console_update(" Segment Everything, Materialize Nothing: Exact Streaming Inference for Many-Class 3D Segmentation")
         self.console_update(" arXiv:2611.27630 (streaming inference and the clin_ct_anatomy model)")
         self.console_update(" ")
-        self.console_update(" Copyright 2022, Quantitative Imaging and Medical Physics Team, Medical University of Vienna")
+        self.console_update(" MOOSE is maintained by LMU Munich.")
 
     def display_docker_usage(self, docker_bind: str, example_model: str):
-        docker_example = f"""\
-        docker run --gpus all --ipc=host \\
-        -v /path/to/data:/app/data \\
-        -v {docker_bind}:/usr/local/models \\
-        lalithshiyam/moosez \\
-        -d /app/data -m {example_model}
-        """
-        docker_msg = Text()
-        docker_msg.append("🐳 Some useful information...\n", style="bold violet")
-        docker_msg.append("\n📂 Downloaded models are stored here:\n", style="bold")
-        docker_msg.append(f"  {docker_bind}/nnunet_trained_models\n\n", style="orange3")
-        docker_msg.append("📦 Bind this folder into the container at:\n", style="bold")
-        docker_msg.append("  /usr/local/models\n\n", style="orange3")
-        docker_msg.append("🚀 Example Docker Run:\n", style="bold")
-        docker_msg.append(docker_example, style="green")
-
-        self.console.print(Panel(docker_msg, title="🐳 INFO FOR DOCKER USERS", border_style="violet", padding=(1, 2)))
+        cache = os.path.join(docker_bind, "nnunet_trained_models")
+        message = Text()
+        message.append("Model cache in this environment\n", style="bold")
+        message.append(f"{cache}\n\n", style="orange3")
+        message.append("Reuse these weights in Docker\n", style="bold")
+        message.append("Mount the host folder containing nnunet_trained_models at /usr/local/models. "
+                       "If you downloaded inside Docker, reuse the same host mount or volume.\n\n")
+        message.append(f"Select the model with -m {example_model}. ")
+        message.append("See the CPU and NVIDIA Docker instructions in the installation guide.\n")
+        message.append("https://github.com/ENHANCE-PET/MOOSE/blob/main/DOCKER.md", style="cyan")
+        self.console.print(Panel(message, title="MOOSE models", border_style="violet", padding=(1, 2)))
 
 
 def check_device(output_manager: Optional[OutputManager] = None) -> Tuple[str, Union[int, None]]:

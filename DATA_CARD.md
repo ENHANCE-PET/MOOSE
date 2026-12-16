@@ -2,6 +2,8 @@
 
 
 ----
+**Dataset citation** — Daria Ferrara, Manuel Pires et al. [ENHANCE.PET 1.6k dataset paper](https://doi.org/10.1038/s41597-026-07218-y), *Scientific Data* **13**, 869 (2026). [Citing the MOOSE software](RESEARCH.md#citations).
+
 ### **Scope**  
 
 - ENHANCE.PET 1.6k contains **1,683 whole-/total-body [18F]FDG-PET/CT studies** with **130 CT-derived, expert-verified segmentations** per scan.  

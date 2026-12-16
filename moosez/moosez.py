@@ -315,7 +315,12 @@ def main():
     num_moose_compliant_subjects = len(moose_compliant_subjects)
 
     if num_moose_compliant_subjects < 1:
-        output_manager.console_update(f'{constants.ANSI_RED} {emoji.emojize(":cross_mark:")} No moose compliant subject found to continue!{constants.ANSI_RESET} {emoji.emojize(":light_bulb:")} See: https://github.com/ENHANCE-PET/MOOSE#directory-structure-and-naming-conventions-for-moose-%EF%B8%8F')
+        output_manager.console_update(
+            f"{constants.ANSI_RED}No subject matched the selected models.{constants.ANSI_RESET}\n"
+            "Pass the parent of the subject folders to -d. Check modality prefixes for NIfTI files "
+            "and put each DICOM series in its own folder.\n"
+            "https://github.com/ENHANCE-PET/MOOSE/blob/main/USAGE.md#directory-structure-and-naming-conventions-for-moose"
+        )
         return
 
     # -------------------------------------------------
@@ -455,32 +460,22 @@ def moose_files(inputs: List[str], output_directory: str, model_names: List[str]
 def moose(input_data: Union[str, Tuple[numpy.ndarray, Tuple[float, float, float]], SimpleITK.Image],
           model_names: Union[str, List[str]], output_dir: str = None, accelerator: str = None) -> Tuple[Union[List[str], List[SimpleITK.Image], List[numpy.ndarray]], List[models.Model]]:
     """
-    Execute the MOOSE 3.0 image segmentation process.
+    Segment one image with one or more MOOSE models.
 
-    :param input_data: The input data to process, which can be one of the following:
-                       - str: The file path to the NIfTI file.
-                       - tuple[numpy.ndarray, tuple[float, float, float]]: A tuple containing a numpy array and spacing.
-                       - SimpleITK.Image: An image object to process.
-                       
-    :param model_names: One or more model names to use for segmentation.
-    :type model_names: str or list[str]
+    :param input_data: A NIfTI path string, a SimpleITK image, or a pair
+        of a RAS-oriented NumPy array (z, y, x) and voxel spacing (x, y, z).
+    :param model_names: A model identifier or a list of identifiers.
+    :param output_dir: For file input, save masks here. Defaults to the input directory.
+    :param accelerator: Select CPU, CUDA or MPS. By default MOOSE detects the device.
+    :return: Two lists containing the segmentations and their corresponding models
+        in request order. Each segmentation is a path, SimpleITK image or NumPy
+        array according to the input. Models with no applicable region are omitted.
 
-    :param output_dir: Path to the directory where the output will be saved if the input is a file path.
-    :type output_dir: Optional[str]
+    .. code-block:: python
 
-    :param accelerator: Specifies the accelerator type, e.g., "cpu" or "cuda".
-    :type accelerator: Optional[str]
+        from moosez import moose
 
-    :return: The output type aligns with the input type:
-             - str (file path): If `input_data` is a file path.
-             - SimpleITK.Image: If `input_data` is a SimpleITK.Image.
-             - numpy.ndarray: If `input_data` is a numpy array.
-    :rtype: str or SimpleITK.Image or numpy.ndarray
-
-    :Example:
-    >>> moose('/path/to/input/file', '[list, of, models]', '/path/to/output', 'cuda')
-    >>> moose((numpy_array, (1.5, 1.5, 1.5)), 'model_name', '/path/to/output', 'cuda')
-    >>> moose(simple_itk_image, 'model_name', '/path/to/output', 'cuda')
+        masks, models = moose("CT_scan.nii.gz", "clin_ct_organs")
     """
     if isinstance(input_data, str):
         image = input_data

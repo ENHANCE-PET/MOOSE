@@ -1,11 +1,24 @@
-System Requirements for MOOSE 2.0
-=================================
+System requirements
+===================
 
-To dive into the universe of MOOSE 2.0, ensure your system meets the following prerequisites:
+For the streaming preview, choose one of the following setups.
 
-- **Operating System:** Whether you're team Windows, Mac, or Linux, MOOSE 2.0 is ready for you.
-- **Memory:** Ensure you have at least 32GB of RAM.
-- **Graphics:** NVIDIA GPU for accelerated performance, though it's optional.
-- **Python Environment:** Python 3.9 or newer.
+* **Python** on Linux, macOS or Windows with Python 3.11 or newer, pip and Git.
+  The source requirements install the tested nnU-Net revision from GitHub.
+* **Docker** with Linux containers and Git to fetch the source. The image
+  includes Python and all inference dependencies.
 
-Gear up with these specifications and embark on the MOOSE 2.0 adventure.
+MOOSE supports **CPU and GPU inference**. Choose the setup for your hardware.
+
+* **CPU** — use native Python or the CPU Docker image.
+* **NVIDIA GPU** — use a CUDA-enabled PyTorch build or the GPU Docker
+  image with the NVIDIA Container Toolkit and ``--gpus all``.
+* **Apple silicon GPU** — use native Python on macOS with MPS.
+
+Memory and disk use depend on the input volume and the models selected.
+
+Installation and first-time model downloads need network access. Keep the
+model cache and output directories writable while preparing the environment.
+For offline runs, see :ref:`model-cache`.
+
+Continue to :doc:`installation`.

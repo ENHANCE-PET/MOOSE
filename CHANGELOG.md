@@ -1,8 +1,32 @@
 # Changelog
 
-## Unreleased: every model through nnU-Net's streaming inference
+## Unreleased — streaming inference
 
-Requires nnU-Net 2.9.0 or newer (`nnunetv2>=2.9.0`).
+### Upgrade notice for 3.2.2 users
+
+[First installation](README.md#install-with-python) · [Migration guide for integrations](docs/upgrading.rst) · [Troubleshooting](FAQ.md)
+
+**Check left and right on earlier outputs.** This preview corrects an input orientation error in
+`clin_ct_lungs`, `clin_ct_fast_cardiac`, `clin_ct_ALPACA` and `clin_ct_PUMA`. Review affected
+results and rerun original images with the corrected build. For lung lobes, relabeling alone
+cannot recover the missing boundaries.
+
+**Keep your weights.** All 25 existing model IDs retain their dataset folders and download URLs.
+[Connect your previous cache](UPGRADING.md#reuse-model-weights) before the first run. The new
+`clin_ct_anatomy` checkpoint downloads separately when requested.
+
+**Install the preview from the repository root.** The published 3.2.2 package predates these fixes.
+Record `git rev-parse HEAD` because the preview can display the same version number.
+
+- [Python 3.11+](README.md#install-with-python) — `python -m pip install -r requirements.txt .`
+  installs the tested Git revision of nnU-Net.
+- [Docker](DOCKER.md#run-with-docker) — build the `source` target. Use `--build-arg CPU_ONLY=1`
+  for CPU inference without NVIDIA dependencies. Keep mounting the model cache at `/usr/local/models`.
+
+**Check downstream readers.** In `*_organ_indices.json` the `SNOMED` object now uses structured
+DICOM codes in place of `ID` and `name`. Preserve type modifiers such as left and right when
+exporting SEG. Background ID 0 is omitted from the label dictionary. Test one known case through
+your export and viewing software before processing a batch.
 
 ### How models run
 - **One pipeline for every model:** each runs through nnU-Net's streaming predictor (`moosez/streaming.py`). An image is

@@ -1,37 +1,73 @@
-MOOSE 2.0: How to Harness Its Power
-===================================
+Run MOOSE
+=========
 
-Command-Line Mastery
----------------------
+Command line
+------------
 
-Engage with MOOSE 2.0's command-line tool effortlessly. The tool requires the directory containing your images and the desired segmentation model.
+Select at least one model with ``-m``. Match the :ref:`image type <supported-inputs>`
+to the task. Run ``moosez -h`` to see the registered identifiers.
+The models use different label IDs. Read the corresponding
+``*_organ_indices.json`` for the mapping.
 
-.. code-block:: bash
+Browse the `model selector <https://github.com/ENHANCE-PET/MOOSE/blob/main/MODELS.md#available-segmentation-models>`_
+for 21 clinical CT models, one preclinical CT model, two FDG PET models
+and one T2-weighted MRI model. The `label reference <https://github.com/ENHANCE-PET/MOOSE/blob/main/MODEL_LABELS.md>`_
+lists every foreground ID and name by model.
 
-   moosez -d <path_to_image_dir> -m <model_name>
-
-Select a model with ``-m``. Use ``clin_ct_anatomy`` for 127 structures or
-``clin_ct_organs`` for 19 organs including the trachea. Subject-folder runs
-write volume and intensity tables by default. Use ``--no-statistics`` to skip them.
-
-For direct image input, use ``-i`` with a single output folder. Add ``-s`` to write statistics.
-
-.. code-block:: bash
-
-   moosez -i <image_files_or_folders> -o <output_dir> -m <model_name>
-
-For guidance:
+**One scan.** Provide a file and an output folder. Add ``-s`` to request
+volume and intensity tables, or ``-sl`` for individual masks.
 
 .. code-block:: bash
 
-   moosez -h
+   moosez -i ct.nii.gz -o results -m clin_ct_anatomy -s
 
-Library Integration
--------------------
+**DICOM or NIfTI subjects.** Use :doc:`conventions` to organize the input.
+For subjects, MOOSE writes statistics by default. Use ``--no-statistics`` to
+skip them.
 
-Incorporate MOOSE 2.0 into your Python projects:
+.. code-block:: bash
+
+   moosez -d subjects -m clin_ct_lungs
+   moosez -d subjects -m clin_ct_organs clin_ct_ribs --no-statistics
+
+If two models predict the same structure, the last model in the command
+supplies its shared ``-sl`` file. Each model retains its own multilabel mask.
+Check the exit status and ``MOOSE_information.json`` for prediction failures.
+
+Python API
+----------
+
+Run the example from the source checkout after :doc:`installation`.
+Both ``moose()`` and ``MoosePredictor`` choose the device automatically.
+To choose a supported device yourself, pass ``accelerator="cpu"``,
+``accelerator="cuda"`` or ``accelerator="mps"``.
 
 .. code-block:: python
 
+   from pathlib import Path
    from moosez import moose
-   moose(input_file, model_name, output_dir, accelerator)
+
+   if __name__ == "__main__":
+       Path("results").mkdir(exist_ok=True)
+       masks, models = moose(
+           input_data="examples/ct/CT_CPTAC_SAR.nii.gz",
+           model_names="clin_ct_organs",
+           output_dir="results",
+       )
+       print(masks[0])
+
+``moose()`` returns lists of segmentations and corresponding models. Supply
+a path string for file output or a SimpleITK image to retain spatial metadata
+in memory. A NumPy array with spacing is interpreted as RAS, with axes
+``(z, y, x)`` and spacing ``(x, y, z)``.
+
+For repeated inference, ``MoosePredictor`` loads the models once.
+
+.. code-block:: python
+
+   from moosez import MoosePredictor
+
+   if __name__ == "__main__":
+       with MoosePredictor(["clin_ct_organs"]) as predictor:
+           results = predictor.predict(["ct_1.nii.gz", "ct_2.nii.gz"])
+       print(results[0]["clin_ct_organs"].GetSize())
