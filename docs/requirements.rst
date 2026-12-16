@@ -5,8 +5,8 @@ For the streaming preview, choose one of the following setups.
 
 * **Python** on Linux, macOS or Windows with Python 3.11 or newer, pip and Git.
   The source requirements install the tested nnU-Net revision from GitHub.
-* **Docker** with Linux containers and Git to fetch the source. The image
-  includes Python and all inference dependencies.
+* **Docker** with Linux containers. Pull the prebuilt image for Linux x86-64
+  or use Git to build from source. Both include Python and inference dependencies.
 
 MOOSE supports **CPU and GPU inference**. Choose the setup for your hardware.
 

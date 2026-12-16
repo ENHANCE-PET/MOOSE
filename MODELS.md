@@ -71,6 +71,15 @@ A label count is the number of possible outputs. For example, the rib model rese
 | [`clin_ct_muscles`](MODEL_LABELS.md#clin_ct_muscles) | 10 | Left and right deep back muscles, gluteus maximus, medius and minimus, and iliopsoas. |
 | [`clin_ct_fat_old`](MODEL_LABELS.md#clin_ct_fat_old) | 8 | Spinal cord, skeletal muscle, subcutaneous, visceral and thoracic fat, eyes, testicles and prostate. |
 
+#### Body composition at L3
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="Images/body-composition-l3.png">
+  <img src="Images/body-composition-l3.webp" width="100%" alt="Subcutaneous fat, skeletal muscle and visceral fat separate at the third lumbar vertebra.">
+</picture>
+
+On [this CT](examples/ct/README.md), all three masks cover the same 25 slices at L3. We separated the tissues vertically for the animation. [See the full tour](README.md#whole-body-ct-in-3d).
+
 </details>
 
 <details>

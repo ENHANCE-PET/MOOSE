@@ -599,6 +599,8 @@ Skull, spine, rib cage, sternum, pelvis, clavicles, scapulae, humeri, radii, uln
 
 ## clin_ct_body_composition
 
+[See body composition at L3](MODELS.md#body-composition-at-l3)
+
 **Body composition at L3 · 3 foreground labels**
 
 Skeletal muscle, subcutaneous fat and visceral fat. Uses `clin_ct_fast_vertebrae` to find the lumbar region. The output covers L3.

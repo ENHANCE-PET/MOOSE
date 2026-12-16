@@ -33,7 +33,7 @@ Open a terminal in the `MOOSE` folder. On macOS or Linux, run `source .venv/bin/
 Run `moosez -h`. The preview lists `-i` and `clin_ct_anatomy`. The published 3.2.2 CLI lacks both. Since the version string can be identical, record `git rev-parse HEAD` in the checkout used to build your environment. For Docker, record the image ID as well.
 
 ```sh
-docker image inspect moosez:source-cpu --format '{{.Id}}'
+docker image inspect lalithshiyam/moosez:preview-fe4ca73 --format '{{.Id}}'
 ```
 
 If a command still invokes an old installation, activate the intended environment and check which executable is on your path.

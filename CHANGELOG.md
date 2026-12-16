@@ -20,7 +20,7 @@ Record `git rev-parse HEAD` because the preview can display the same version num
 
 - [Python 3.11+](README.md#install-with-python) — `python -m pip install -r requirements.txt .`
   installs the tested Git revision of nnU-Net.
-- [Docker](DOCKER.md#run-with-docker) — build the `source` target. Use `--build-arg CPU_ONLY=1`
+- [Docker](DOCKER.md#run-with-docker) — pull `lalithshiyam/moosez:preview-fe4ca73` or build the `source` target. Use `--build-arg CPU_ONLY=1`
   for CPU inference without NVIDIA dependencies. Keep mounting the model cache at `/usr/local/models`.
 
 **Check downstream readers.** In `*_organ_indices.json` the `SNOMED` object now uses structured

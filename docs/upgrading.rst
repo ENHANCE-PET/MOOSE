@@ -35,8 +35,8 @@ Install alongside the old build
 2. Follow the ``main`` branch
    `installation instructions <https://github.com/ENHANCE-PET/MOOSE#install-with-python>`_
    in a new folder. For Python use ``python -m pip install -r requirements.txt .``
-   to include the tested Git revision of nnU-Net. For Docker build the
-   ``source`` target. The published ``moosez==3.2.2`` predates this correction.
+   to include the tested Git revision of nnU-Net. For Docker, pull the
+   :ref:`preview image <install-docker>` or build the ``source`` target. The published ``moosez==3.2.2`` predates this correction.
 3. Before prediction, point ``MOOSE_MODELS_DIR`` at the folder containing
    the ``Dataset…`` folders. For Docker, mount its parent at ``/usr/local/models``.
    See the `cache examples <https://github.com/ENHANCE-PET/MOOSE/blob/main/UPGRADING.md#reuse-model-weights>`_.
@@ -55,7 +55,7 @@ strings, while ``Model.organ_indices`` uses integers in Python.
 For example, the right middle lobe is label 4 in ``clin_ct_lungs``, 11 in
 ``clin_ct_organs`` and 33 in ``clin_ct_anatomy``. Switching to
 ``clin_ct_anatomy`` selects a separate 127-structure model with its own
-download. It includes brain and skull and excludes the trachea.
+download. It is still being tested. It includes brain and skull and excludes the trachea.
 
 **Before** — ``clin_ct_lungs``, entry ``organ_indices["1"]`` in 3.2.2.
 

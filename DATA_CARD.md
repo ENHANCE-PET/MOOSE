@@ -2,7 +2,7 @@
 
 
 ----
-**Dataset citation** — Daria Ferrara, Manuel Pires et al. [ENHANCE.PET 1.6k dataset paper](https://doi.org/10.1038/s41597-026-07218-y), *Scientific Data* **13**, 869 (2026). [Citing the MOOSE software](RESEARCH.md#citations).
+**Dataset citation** — Daria Ferrara, Manuel Pires et al. [ENHANCE.PET 1.6k dataset paper](https://doi.org/10.1038/s41597-026-07218-y), *Scientific Data* **13**, 869 (2026). [Citing the MOOSE software](README.md#citations).
 
 ### **Scope**  
 

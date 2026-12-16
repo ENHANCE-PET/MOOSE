@@ -87,7 +87,30 @@ multiple scans and Python examples.
 Run with Docker
 ---------------
 
-Choose CPU or NVIDIA GPU below. For Apple GPU acceleration, use
+**Linux x86-64 preview.** Pull the image built from revision ``fe4ca73``.
+It runs on CPU and NVIDIA GPU. The published 3.2.2 image predates the
+orientation fix. Check that the help lists ``-i`` and ``clin_ct_anatomy``.
+
+.. code-block:: bash
+
+   docker pull lalithshiyam/moosez:preview-fe4ca73
+   docker run --rm lalithshiyam/moosez:preview-fe4ca73 -h
+
+In an empty folder, use curl to download the example CT. For NVIDIA,
+install the NVIDIA Container Toolkit and add ``--gpus all`` immediately
+after ``docker run --rm``. Check the :ref:`output files <first-result>`.
+
+.. code-block:: bash
+
+   mkdir -p input results models
+   curl -fL https://raw.githubusercontent.com/ENHANCE-PET/MOOSE/main/examples/ct/CT_CPTAC_SAR.nii.gz -o input/CT_CPTAC_SAR.nii.gz
+   docker run --rm \
+     -v "$PWD/input:/input:ro" \
+     -v "$PWD/results:/output" \
+     -v "$PWD/models:/usr/local/models" \
+     lalithshiyam/moosez:preview-fe4ca73 -i /input -o /output -m clin_ct_organs
+
+**Building from source?** Choose CPU or NVIDIA GPU below. For Apple GPU acceleration, use
 :ref:`native Python on macOS <install-python>`.
 
 Use Git and Docker with Linux containers. In a macOS or Linux terminal,
