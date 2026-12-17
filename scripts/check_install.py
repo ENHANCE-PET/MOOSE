@@ -4,7 +4,6 @@ import argparse
 import json
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import sysconfig
@@ -17,15 +16,13 @@ MODEL = "clin_ct_organs"
 
 
 def install():
-    if not shutil.which("git"):
-        sys.exit("Install Git first. requirements.txt pins nnU-Net to a Git commit.")
     env = ROOT / ".venv-agent"
     python = env / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     if not python.is_file():
         subprocess.run([sys.executable, "-m", "venv", env], check=True)
     pip = [python, "-m", "pip", "install"]
     subprocess.run([*pip, "--upgrade", "pip"], check=True)
-    subprocess.run([*pip, "-r", "requirements.txt", "."], cwd=ROOT, check=True)
+    subprocess.run([*pip, "."], cwd=ROOT, check=True)
     subprocess.run([python, "-m", "pip", "check"], check=True)
     # Use the same interpreter for both the CLI and the image checks.
     subprocess.run([python, "-I", __file__, "--current-env", *sys.argv[1:]], check=True)

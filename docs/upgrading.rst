@@ -6,7 +6,7 @@ Upgrading from 3.2.2
 **Review prior results** from ``clin_ct_lungs``, ``clin_ct_fast_cardiac``,
 ``clin_ct_ALPACA`` and ``clin_ct_PUMA``. MOOSE previously supplied these four
 models with the left–right axis reversed relative to their training data.
-The streaming preview on ``main`` corrects the input orientation and restores
+MOOSE 4.0.0 corrects the input orientation and restores
 the mask to the source grid. Rerun affected images from the originals.
 Exchanging label names cannot recover missing lobe boundaries.
 
@@ -32,18 +32,14 @@ Install alongside the old build
    download URLs. Copy the full ``nnunet_trained_models`` folder, including
    ``model_version.json`` in each legacy dataset. A missing or mismatched
    version file can trigger replacement of that dataset.
-2. Follow the ``main`` branch
-   `installation instructions <https://github.com/ENHANCE-PET/MOOSE#install-with-python>`_
-   in a new folder. For Python use ``python -m pip install -r requirements.txt .``
-   to include the tested Git revision of nnU-Net. For Docker, pull the
-   :ref:`preview image <install-docker>` or build the ``source`` target. The published ``moosez==3.2.2`` predates this correction.
+2. Follow the :doc:`installation` instructions in a new Python 3.11+ environment
+   or :ref:`pull the Docker image <install-docker>`. The Git preview may already
+   report nnU-Net 2.9.0. A fresh environment ensures pip installs the PyPI release.
 3. Before prediction, point ``MOOSE_MODELS_DIR`` at the folder containing
    the ``Dataset…`` folders. For Docker, mount its parent at ``/usr/local/models``.
    See the `cache examples <https://github.com/ENHANCE-PET/MOOSE/blob/main/UPGRADING.md#reuse-model-weights>`_.
-4. Save ``git rev-parse HEAD`` from the build checkout and the image ID for
-   containers. Both builds can display 3.2.2. In the new environment
-   ``moosez -h`` lists ``-i`` and ``clin_ct_anatomy``. Run the old and new builds
-   in separate output directories.
+4. Record the versions with ``python -m pip show moosez nnunetv2`` or save the
+   Docker image digest. Run the old and new builds in separate output directories.
 
 Label dictionaries and DICOM SEG
 --------------------------------

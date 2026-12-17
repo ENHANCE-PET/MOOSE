@@ -1,12 +1,12 @@
 # MOOSE troubleshooting
 
-These answers cover the streaming preview on `main`. Start with the [first run](README.md#install-with-python), [Docker instructions](DOCKER.md#run-with-docker) or [upgrade and integration guide](docs/upgrading.rst).
+These answers cover MOOSE 4.0.0. Start with the [first run](README.md#install-with-python), [Docker instructions](DOCKER.md#run-with-docker) or [upgrade and integration guide](docs/upgrading.rst).
 
 ## What do I need to try MOOSE for the first time?
 
-The [Python example](README.md#install-with-python) runs on **CPU and GPU**. You need Git, Python 3.11 or newer and internet access. Check `git --version` and `python3 --version` (Windows PowerShell uses `py --version`). The sample CT comes with the repository. The model downloads on first use.
+The [Python example](README.md#install-with-python) runs on **CPU and GPU**. Use Python 3.11 or newer and internet access. Check `python3 --version` (Windows PowerShell uses `py --version`). The example downloads the CT with curl and the model on first use.
 
-If Git says the destination folder already exists, use a fresh parent folder or start in your existing up-to-date checkout and skip the clone and `cd` lines. If Python cannot create a virtual environment on Debian or Ubuntu, install the `python3-venv` package for your Python version.
+If the MOOSE folder already exists, choose another name for the new folder in both the `mkdir` and `cd` lines. If Python cannot create a virtual environment on Debian or Ubuntu, install the `python3-venv` package for your Python version.
 
 ## How do I check which device MOOSE used?
 
@@ -30,11 +30,9 @@ Open a terminal in the `MOOSE` folder. On macOS or Linux, run `source .venv/bin/
 
 ## Which build am I running?
 
-Run `moosez -h`. The preview lists `-i` and `clin_ct_anatomy`. The published 3.2.2 CLI lacks both. Since the version string can be identical, record `git rev-parse HEAD` in the checkout used to build your environment. For Docker, record the image ID as well.
+Run `python -m pip show moosez nnunetv2` in the environment you use for prediction. MOOSE 4.0.0 uses nnU-Net 2.9.0. If you installed the preview from GitHub, create a fresh environment for 4.0.0. The preview dependency may already report 2.9.0.
 
-```sh
-docker image inspect lalithshiyam/moosez:preview-fe4ca73 --format '{{.Id}}'
-```
+For Docker, record the [image digest](DOCKER.md#run-with-docker).
 
 If a command still invokes an old installation, activate the intended environment and check which executable is on your path.
 
@@ -44,13 +42,12 @@ python -c "import shutil, sys; print(sys.executable, shutil.which('moosez'))"
 
 ## Why does pip say it cannot find nnunetv2 2.9.0?
 
-The streaming preview uses a specific revision of nnU-Net from GitHub. A plain project install reads only the project dependencies and can miss the Git revision in `requirements.txt`. Use Git, Python 3.11 or newer, and the following command in the [MOOSE checkout](README.md#install-with-python).
+The [nnU-Net 2.9.0 package](https://pypi.org/project/nnunetv2/2.9.0/) is available on PyPI. Check `python --version` for Python 3.11 or newer, upgrade pip and confirm your package mirror includes this release. Then retry in a fresh environment.
 
 ```sh
-python -m pip install -r requirements.txt .
+python -m pip install --upgrade pip
+python -m pip install moosez==4.0.0
 ```
-
-The final dot installs MOOSE. If your system cannot reach GitHub, prepare the environment or [build a Docker image](DOCKER.md#run-with-docker) on a connected machine first.
 
 ## Do I need to download the models again?
 
@@ -71,7 +68,7 @@ Some existing models use an earlier nnU-Net configuration format. The streaming 
 
 ## I see three lobes on the left. What should I check?
 
-The streaming preview corrects an orientation issue in `clin_ct_lungs`, `clin_ct_fast_cardiac`, `clin_ct_ALPACA` and `clin_ct_PUMA`. Reprocess the original images with the corrected build. Changing the label names alone cannot restore the lobe boundaries.
+MOOSE 4.0.0 corrects an orientation issue in `clin_ct_lungs`, `clin_ct_fast_cardiac`, `clin_ct_ALPACA` and `clin_ct_PUMA`. Reprocess the original images with the corrected build. Changing the label names alone cannot restore the lobe boundaries.
 
 Check a known test case in patient coordinates. Compare the original mask with any DICOM SEG export and its display. If the results disagree, inspect the conversion and viewing paths. A converter reading `*_organ_indices.json` needs to handle the new SNOMED code sequences, including laterality modifiers.
 

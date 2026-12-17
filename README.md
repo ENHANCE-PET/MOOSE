@@ -4,64 +4,66 @@ https://github.com/user-attachments/assets/8f615aa7-73dc-4ed9-81b1-3ad77547590b
 
 **MOOSE turns 3D medical images into anatomical masks.** It runs on a **CPU**, an **NVIDIA GPU** (CUDA) or an **Apple silicon GPU** (MPS).
 
-[Install](#install-with-python) · [Docker](DOCKER.md) · [Coding agents](AGENTS.md) · [Models](MODELS.md) · [Python API](USAGE.md#python-api) · [Upgrading](UPGRADING.md) · [Citations](#citations)
+[Install](#install-with-python) · [Docker](https://github.com/ENHANCE-PET/MOOSE/blob/main/DOCKER.md) · [Coding agents](https://github.com/ENHANCE-PET/MOOSE/blob/main/AGENTS.md) · [Models](https://github.com/ENHANCE-PET/MOOSE/blob/main/MODELS.md) · [Python API](https://github.com/ENHANCE-PET/MOOSE/blob/main/USAGE.md#python-api) · [Upgrading](https://github.com/ENHANCE-PET/MOOSE/blob/main/UPGRADING.md) · [Citations](#citations)
 
 > [!IMPORTANT]
-> **Upgrading from 3.2.2?** Four CT models could reverse left and right. [Check affected models and integrations](UPGRADING.md) before reusing results. Keep matching weights. Install from `main` below or [pull the Docker preview](DOCKER.md#pull-the-preview-on-linux-x86-64).
+> **Upgrading from 3.2.2?** Four CT models could reverse left and right. [Check affected models and integrations](https://github.com/ENHANCE-PET/MOOSE/blob/main/UPGRADING.md) before reusing results. Keep matching weights and install 4.0.0 in a fresh environment.
 
 ## Install with Python
 
-**A sample chest CT is included.** Start with [Git](https://git-scm.com/downloads), [Python 3.11+](https://www.python.org/downloads/) and internet access. Copy the block for your system. The first run downloads the organ model (about 0.5 GB).
+Install [MOOSE 4.0.0 from PyPI](https://pypi.org/project/moosez/4.0.0/) with **Python 3.11 or newer**. In a fresh Python environment, run `python -m pip install moosez==4.0.0`. Prefer a container? [Run with Docker](https://github.com/ENHANCE-PET/MOOSE/blob/main/DOCKER.md).
 
-The final dot on the pip line installs the streaming preview from this checkout of `main`. MOOSE checks for NVIDIA CUDA, Apple MPS and CPU in that order. [Check your device](FAQ.md#how-do-i-check-which-device-moose-used).
+**First time here?** Copy the block for your system into a terminal. It creates a new folder, installs MOOSE and downloads a sample chest CT with curl. The first prediction downloads the organ model (about 0.5 GB). MOOSE checks for NVIDIA CUDA, Apple MPS and CPU in that order. [Check your device](https://github.com/ENHANCE-PET/MOOSE/blob/main/FAQ.md#how-do-i-check-which-device-moose-used).
 
 ### macOS and Linux
 
 ```sh
-git clone --depth 1 https://github.com/ENHANCE-PET/MOOSE.git
+mkdir MOOSE
 cd MOOSE
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
-python -m pip install -r requirements.txt .
-moosez -i examples/ct -o results -m clin_ct_organs
+python -m pip install moosez==4.0.0
+curl -fL https://raw.githubusercontent.com/ENHANCE-PET/MOOSE/main/examples/ct/CT_CPTAC_SAR.nii.gz -o CT_CPTAC_SAR.nii.gz
+moosez -i CT_CPTAC_SAR.nii.gz -o results -m clin_ct_organs
 ```
 
 <details>
 <summary><strong>Windows PowerShell</strong></summary>
 
 ```powershell
-git clone --depth 1 https://github.com/ENHANCE-PET/MOOSE.git
+mkdir MOOSE
 cd MOOSE
 py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt .
-.\.venv\Scripts\moosez.exe -i examples/ct -o results -m clin_ct_organs
+.\.venv\Scripts\python.exe -m pip install moosez==4.0.0
+curl.exe -fL https://raw.githubusercontent.com/ENHANCE-PET/MOOSE/main/examples/ct/CT_CPTAC_SAR.nii.gz -o CT_CPTAC_SAR.nii.gz
+.\.venv\Scripts\moosez.exe -i CT_CPTAC_SAR.nii.gz -o results -m clin_ct_organs
 ```
 
 </details>
 
-**Using a coding agent?** From the cloned repository, run `python3 scripts/check_install.py`. It installs MOOSE and verifies a fresh prediction. [Agent instructions](AGENTS.md) include Windows and GPU checks.
+**Using a coding agent?** From a [source checkout](https://github.com/ENHANCE-PET/MOOSE), run `python3 scripts/check_install.py`. It installs MOOSE and verifies a fresh prediction. [Agent instructions](https://github.com/ENHANCE-PET/MOOSE/blob/main/AGENTS.md) include Windows and GPU checks.
 
 ### Check your first result
 
-When you see **All predictions done!**, open [the sample CT](examples/ct/CT_CPTAC_SAR.nii.gz) in a NIfTI viewer. Load `results/*segmentation*.nii.gz` as an overlay. The gold spot between the lungs is the predicted trachea.
+When you see **All predictions done!**, open `CT_CPTAC_SAR.nii.gz` in a NIfTI viewer. Load `results/*segmentation*.nii.gz` as an overlay. The gold spot between the lungs is the predicted trachea.
 
-![One axial slice from the included CT with the MOOSE organ mask. Four lung lobes are visible in this slice. Label 19 marks the trachea.](Images/label-guide.svg)
+![One axial slice from the sample CT with the MOOSE organ mask. Four lung lobes are visible in this slice. Label 19 marks the trachea.](https://raw.githubusercontent.com/ENHANCE-PET/MOOSE/main/Images/label-guide.svg)
 
 Look up the label IDs in `results/clin_CT_organs_organ_indices.json`. The `accelerator` field in `results/MOOSE_information.json` tells you which device ran the model.
 
-[Run your own scans](USAGE.md) · [Choose a model](MODELS.md) · [Troubleshooting](FAQ.md)
+[Run your own scans](https://github.com/ENHANCE-PET/MOOSE/blob/main/USAGE.md) · [Choose a model](https://github.com/ENHANCE-PET/MOOSE/blob/main/MODELS.md) · [Troubleshooting](https://github.com/ENHANCE-PET/MOOSE/blob/main/FAQ.md)
 
 ## Explore MOOSE
 
 | I want to… | Start here |
 | --- | --- |
-| See what MOOSE can segment | [22 CT models, FDG PET and MRI](MODELS.md) · [Label IDs](MODEL_LABELS.md) |
-| Inspect the CT from the film | [Aligned views](Images/anatomy.png) · [Body composition at L3](MODELS.md#body-composition-at-l3) · [Scan credits and rendering notes](examples/ct/README.md) |
-| Work with my own data | [NIfTI and DICOM](USAGE.md) · [Python API](USAGE.md#python-api) |
-| Deploy or upgrade | [Docker](DOCKER.md) · [Reuse weights](UPGRADING.md#reuse-model-weights) · [Integration checklist](UPGRADING.md#integration-checklist) |
-| Get the training data | [ENHANCE.PET 1.6k download guide](RESEARCH.md#enhancepet-16k-training-data) |
+| See what MOOSE can segment | [22 CT models, FDG PET and MRI](https://github.com/ENHANCE-PET/MOOSE/blob/main/MODELS.md) · [Label IDs](https://github.com/ENHANCE-PET/MOOSE/blob/main/MODEL_LABELS.md) |
+| Inspect the CT from the film | [Aligned views](https://github.com/ENHANCE-PET/MOOSE/blob/main/Images/anatomy.png) · [Body composition at L3](https://github.com/ENHANCE-PET/MOOSE/blob/main/MODELS.md#body-composition-at-l3) · [Scan credits and rendering notes](https://github.com/ENHANCE-PET/MOOSE/blob/main/examples/ct/README.md) |
+| Work with my own data | [NIfTI and DICOM](https://github.com/ENHANCE-PET/MOOSE/blob/main/USAGE.md) · [Python API](https://github.com/ENHANCE-PET/MOOSE/blob/main/USAGE.md#python-api) |
+| Deploy or upgrade | [Docker](https://github.com/ENHANCE-PET/MOOSE/blob/main/DOCKER.md) · [Reuse weights](https://github.com/ENHANCE-PET/MOOSE/blob/main/UPGRADING.md#reuse-model-weights) · [Integration checklist](https://github.com/ENHANCE-PET/MOOSE/blob/main/UPGRADING.md#integration-checklist) |
+| Get the training data | [ENHANCE.PET 1.6k download guide](https://github.com/ENHANCE-PET/MOOSE/blob/main/RESEARCH.md#enhancepet-16k-training-data) |
 
 ## Citations
 
@@ -78,9 +80,9 @@ Please cite the software and methods you used. If you also used the ENHANCE.PET 
 
 MOOSE started with the [Quantitative Imaging and Medical Physics (QIMP) team](https://mpbmt.meduniwien.ac.at/en/about-us/research-groups/quantitative-imaging-and-medical-physics-team/) at the Medical University of Vienna. Today, [DIGITX](https://thedigitxlab.com/) at LMU Munich develops and maintains MOOSE. The project is part of [ENHANCE.PET](https://enhance.pet/), an open-source initiative.
 
-If a command goes sideways, start with the [FAQ](FAQ.md), [join us on Discord](https://discord.gg/9uTHYhWCA5) or [open an issue](https://github.com/ENHANCE-PET/MOOSE/issues).
+If a command goes sideways, start with the [FAQ](https://github.com/ENHANCE-PET/MOOSE/blob/main/FAQ.md), [join us on Discord](https://discord.gg/9uTHYhWCA5) or [open an issue](https://github.com/ENHANCE-PET/MOOSE/issues).
 
-[Documentation](https://moosez.rtfd.io/en/latest/) · [PyPI](https://pypi.org/project/moosez/) · [Changelog](CHANGELOG.md) · [Code license](LICENSE) · [Model license](https://creativecommons.org/licenses/by/4.0/)
+[Documentation](https://moosez.rtfd.io/en/latest/) · [PyPI](https://pypi.org/project/moosez/) · [Changelog](https://github.com/ENHANCE-PET/MOOSE/blob/main/CHANGELOG.md) · [Code license](https://github.com/ENHANCE-PET/MOOSE/blob/main/LICENSE) · [Model license](https://creativecommons.org/licenses/by/4.0/)
 
 ## Contributors
 

@@ -9,45 +9,45 @@ Try the small chest CT included in the repository. The first run downloads
 the organ model (about 0.5 GB) and creates a mask and a label dictionary.
 
 **Used 3.2.2 before?** Four CT models could reverse left and right.
-Read :doc:`upgrading` and :ref:`model-cache` before running the preview.
+Read :doc:`upgrading` and :ref:`model-cache` before running 4.0.0.
 
 .. _install-python:
 
 Install with Python
 -------------------
 
-You need `Git <https://git-scm.com/downloads>`_,
-`Python 3.11 or newer <https://www.python.org/downloads/>`_ and internet access.
+Use `Python 3.11 or newer <https://www.python.org/downloads/>`_, curl and internet access.
 If you prefer Docker, :ref:`skip to the container instructions <install-docker>`.
 
-Open a terminal where you want to keep MOOSE. Run the block for your
-system. Keep the final dot on the install line. It installs MOOSE from this
-copy of the ``main`` branch.
+Run the block for your system in a terminal. It creates a new folder and
+a virtual environment, installs MOOSE from PyPI and downloads a sample CT.
 
 macOS and Linux
 ~~~~~~~~~~~~~~~
 
 .. code-block:: bash
 
-   git clone --depth 1 https://github.com/ENHANCE-PET/MOOSE.git
+   mkdir MOOSE
    cd MOOSE
    python3 -m venv .venv
    source .venv/bin/activate
    python -m pip install --upgrade pip
-   python -m pip install -r requirements.txt .
-   moosez -i examples/ct -o results -m clin_ct_organs
+   python -m pip install moosez==4.0.0
+   curl -fL https://raw.githubusercontent.com/ENHANCE-PET/MOOSE/main/examples/ct/CT_CPTAC_SAR.nii.gz -o CT_CPTAC_SAR.nii.gz
+   moosez -i CT_CPTAC_SAR.nii.gz -o results -m clin_ct_organs
 
 Windows PowerShell
 ~~~~~~~~~~~~~~~~~~
 
 .. code-block:: powershell
 
-   git clone --depth 1 https://github.com/ENHANCE-PET/MOOSE.git
+   mkdir MOOSE
    cd MOOSE
    py -m venv .venv
    .\.venv\Scripts\python.exe -m pip install --upgrade pip
-   .\.venv\Scripts\python.exe -m pip install -r requirements.txt .
-   .\.venv\Scripts\moosez.exe -i examples/ct -o results -m clin_ct_organs
+   .\.venv\Scripts\python.exe -m pip install moosez==4.0.0
+   curl.exe -fL https://raw.githubusercontent.com/ENHANCE-PET/MOOSE/main/examples/ct/CT_CPTAC_SAR.nii.gz -o CT_CPTAC_SAR.nii.gz
+   .\.venv\Scripts\moosez.exe -i CT_CPTAC_SAR.nii.gz -o results -m clin_ct_organs
 
 .. _first-result:
 
@@ -64,7 +64,7 @@ You will also see log files.
    ├── clin_CT_organs_organ_indices.json
    └── MOOSE_information.json
 
-Open the CT from ``examples/ct`` in a NIfTI viewer. Load the segmentation
+Open ``CT_CPTAC_SAR.nii.gz`` in a NIfTI viewer. Load the segmentation
 as an overlay and look up its values in ``clin_CT_organs_organ_indices.json``.
 The sample covers only the chest, so only some labels will be present.
 The ``accelerator`` field in ``MOOSE_information.json`` reports ``cpu``,
@@ -87,14 +87,13 @@ multiple scans and Python examples.
 Run with Docker
 ---------------
 
-**Linux x86-64 preview.** Pull the image built from revision ``fe4ca73``.
-It runs on CPU and NVIDIA GPU. The published 3.2.2 image predates the
-orientation fix. Check that the help lists ``-i`` and ``clin_ct_anatomy``.
+**Linux x86-64.** Use the 4.0.0 image on CPU or NVIDIA GPU.
+Pin the version for deployments and record the digest printed by Docker.
 
 .. code-block:: bash
 
-   docker pull lalithshiyam/moosez:preview-fe4ca73
-   docker run --rm lalithshiyam/moosez:preview-fe4ca73 -h
+   docker pull lalithshiyam/moosez:4.0.0
+   docker run --rm lalithshiyam/moosez:4.0.0 -h
 
 In an empty folder, use curl to download the example CT. For NVIDIA,
 install the NVIDIA Container Toolkit and add ``--gpus all`` immediately
@@ -108,7 +107,7 @@ after ``docker run --rm``. Check the :ref:`output files <first-result>`.
      -v "$PWD/input:/input:ro" \
      -v "$PWD/results:/output" \
      -v "$PWD/models:/usr/local/models" \
-     lalithshiyam/moosez:preview-fe4ca73 -i /input -o /output -m clin_ct_organs
+     lalithshiyam/moosez:4.0.0 -i /input -o /output -m clin_ct_organs
 
 **Building from source?** Choose CPU or NVIDIA GPU below. For Apple GPU acceleration, use
 :ref:`native Python on macOS <install-python>`.
@@ -116,7 +115,7 @@ after ``docker run --rm``. Check the :ref:`output files <first-result>`.
 Use Git and Docker with Linux containers. In a macOS or Linux terminal,
 choose one block below. If you already have the current ``main`` checkout,
 start there and skip the first two lines. The ``source`` target installs the
-preview inside the image. The default ``release`` target is for the release
+local checkout inside the image. The default ``release`` target is for the release
 workflow.
 
 Docker on CPU
@@ -176,9 +175,9 @@ For DICOM, mount a writable working copy of the :doc:`subject folders
 Installation help
 -----------------
 
-* **pip cannot find nnunetv2.** Run ``python -m pip install -r requirements.txt .``
-  from the checkout in the new environment. The requirements file selects the
-  tested revision directly from GitHub. Git and network access are required.
+* **pip cannot find nnunetv2.** Check that Python is at least 3.11 and
+  your package index includes nnunetv2 2.9.0. Upgrade pip in a fresh
+  environment and run ``python -m pip install moosez==4.0.0``.
 * **The CLI does not recognize -i.** Check that ``moosez -h`` lists
   ``clin_ct_anatomy``. The published 3.2.2 release predates these examples.
 * **You need a specific CUDA build.** Install a compatible

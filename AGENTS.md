@@ -1,6 +1,6 @@
 # Installing and testing MOOSE
 
-Run commands from the repository root. Use Git, Python 3.11 or newer and internet access for the first install. In Windows PowerShell, use `py` in place of `python3`.
+Run commands from the repository root. Use Python 3.11 or newer and internet access for the first install. In Windows PowerShell, use `py` in place of `python3`.
 
 ## Test this checkout
 
@@ -8,7 +8,7 @@ Run commands from the repository root. Use Git, Python 3.11 or newer and interne
 python3 scripts/check_install.py
 ```
 
-This creates or reuses `.venv-agent` and installs `-r requirements.txt .` together so pip selects the nnU-Net commit required by the streaming pipeline. The first run downloads the organ model (about 0.5 GB). To reuse weights, set `MOOSE_MODELS_DIR` to the directory containing the `Dataset…` folders before starting. See [cache setup](UPGRADING.md#reuse-model-weights).
+This creates or reuses `.venv-agent` and installs this checkout with `python -m pip install .`. The package pins the same nnU-Net release as the PyPI wheel. Use a fresh environment if you tested the Git preview, since its nnU-Net build can report the same version as the release. The first run downloads the organ model (about 0.5 GB). To reuse weights, set `MOOSE_MODELS_DIR` to the directory containing the `Dataset…` folders before starting. See [cache setup](UPGRADING.md#reuse-model-weights).
 
 The check runs the installed `moosez` command on the bundled chest CT. It verifies the recorded output, image geometry, foreground and label IDs in a fresh temporary directory. Report the exit status and the `PASS` line. For an integration test that requires a particular device, add `--expect-device cuda`, `--expect-device mps` or `--expect-device cpu`. This checks device selection without forcing it.
 
