@@ -22,6 +22,11 @@ If your default Python is 3.15, install Python 3.13 and use
 to create the environment. The Linux build of python-gdcm can fail on 3.15.
 If you prefer Docker, :ref:`skip to the container instructions <install-docker>`.
 
+Pip installs nnU-Net 2.9.0 automatically. For five or more scans in one
+NVIDIA GPU run on Linux without a C compiler, set
+``export nnUNet_compile=false`` in the same terminal before running MOOSE.
+This keeps GPU streaming enabled. The updated Docker image sets it for you.
+
 Run the block for your system in a terminal. It creates a new folder and
 a virtual environment, installs MOOSE from PyPI and downloads a sample CT.
 

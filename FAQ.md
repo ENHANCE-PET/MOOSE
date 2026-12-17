@@ -8,14 +8,21 @@ The [Python example](README.md#install-with-python) runs on **CPU and GPU**. Use
 
 If the MOOSE folder already exists, choose another name for the new folder in both the `mkdir` and `cd` lines. If Python cannot create a virtual environment on Debian or Ubuntu, install the `python3-venv` package for your Python version.
 
-## Why does a GPU batch report “Failed to find C compiler”?
+## Can I run large batches on an NVIDIA GPU?
 
-With nnU-Net 2.9.0, a batch of five or more scans can trigger automatic PyTorch compilation on CUDA. It requires a working compiler. Streaming inference also runs without compilation.
+Yes. With MOOSE 4.0.0, nnU-Net 2.9.0 can try to compile GPU code when a single call processes **five or more scans**. On a Linux machine without a C compiler, this can stop the run with `Failed to find C compiler`, even if the single-scan example worked.
 
-- **Docker** — [pull the current 4.0.0 image](DOCKER.md) and recreate the container. If you have to keep the original image, add `-e nnUNet_compile=false` before the image name in `docker run`.
-- **Python** — on a Linux GPU host without a compiler, run `export nnUNet_compile=false` before starting MOOSE.
+**Installed with pip?** If your Linux GPU host lacks a compiler or you’re unsure, run this in the terminal you’ll use for the batch.
 
-Check `MOOSE_information.json` for failed cases and rerun those scans in a fresh output folder.
+```sh
+export nnUNet_compile=false
+```
+
+Then run your usual `moosez` command. This skips optional compilation. GPU streaming stays on. The setting lasts for this terminal session. For an automated job, set it in the job environment before starting MOOSE. CPU and Apple silicon users can skip this step.
+
+**Using Docker?** [Pull the updated 4.0.0 image](DOCKER.md) and recreate the container. It already includes the setting. If you have to keep the original image, add `-e nnUNet_compile=false` before the image name in `docker run`.
+
+**Already saw the error?** Check `MOOSE_information.json` for failed cases and rerun those scans in a fresh output folder.
 
 ## How do I check which device MOOSE used?
 

@@ -28,6 +28,8 @@ After the PyPI check, use that environment’s CLI. Use a fresh output directory
 
 For other inputs, choose the [model](MODELS.md) explicitly and follow the [NIfTI or DICOM instructions](USAGE.md). Check `MOOSE_information.json` for the expected cases, accelerator and saved mask paths. Use the label dictionary written by that model. A successful smoke test verifies installation only. See the [integration checks](docs/upgrading.rst) for laterality and DICOM SEG.
 
+For a Linux CUDA batch of five or more scans without a C compiler, set `nnUNet_compile=false` in the job environment before inference. The single-scan check does not exercise automatic compilation. [GPU batch FAQ](FAQ.md#can-i-run-large-batches-on-an-nvidia-gpu).
+
 ## Test code changes
 
 Rerun the checkout check after editing the package. Run tests with that same environment. On Windows use `.\.venv-agent\Scripts\python.exe`.

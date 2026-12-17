@@ -11,7 +11,15 @@ https://github.com/user-attachments/assets/8f615aa7-73dc-4ed9-81b1-3ad77547590b
 
 ## Install with Python
 
-Install [MOOSE 4.0.0 from PyPI](https://pypi.org/project/moosez/4.0.0/) with **Python 3.11–3.14**. In a fresh Python environment, run `python -m pip install moosez==4.0.0`. Prefer a container? [Run with Docker](https://github.com/ENHANCE-PET/MOOSE/blob/main/DOCKER.md).
+Use **Python 3.11–3.14**. We recommend Python 3.13. In a fresh virtual environment, install [MOOSE from PyPI](https://pypi.org/project/moosez/4.0.0/).
+
+```sh
+python -m pip install moosez==4.0.0
+```
+
+This installs nnU-Net 2.9.0 automatically. Prefer a container? [Run with Docker](https://github.com/ENHANCE-PET/MOOSE/blob/main/DOCKER.md).
+
+**Running 5 or more scans at once on an NVIDIA GPU?** If you installed with pip on Linux and your machine lacks a C compiler, run `export nnUNet_compile=false` in the same terminal before starting MOOSE. GPU streaming stays on. The updated Docker image already sets this. [GPU batch FAQ](https://github.com/ENHANCE-PET/MOOSE/blob/main/FAQ.md#can-i-run-large-batches-on-an-nvidia-gpu)
 
 **First time here?** Copy the block for your system into a terminal. It creates a new folder, installs MOOSE and downloads a sample chest CT with curl. The first prediction downloads the organ model (about 0.5 GB). MOOSE checks for NVIDIA CUDA, Apple MPS and CPU in that order. [Check your device](https://github.com/ENHANCE-PET/MOOSE/blob/main/FAQ.md#how-do-i-check-which-device-moose-used).
 
