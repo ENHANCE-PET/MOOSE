@@ -4,7 +4,7 @@ These answers cover MOOSE 4.0.0. Start with the [first run](README.md#install-wi
 
 ## What do I need to try MOOSE for the first time?
 
-The [Python example](README.md#install-with-python) runs on **CPU and GPU**. Use Python 3.11 or newer and internet access. Check `python3 --version` (Windows PowerShell uses `py --version`). The example downloads the CT with curl and the model on first use.
+The [Python example](README.md#install-with-python) runs on **CPU and GPU**. Use Python 3.11–3.14 and internet access. Check `python3 --version` (Windows PowerShell uses `py --version`). The example downloads the CT with curl and the model on first use.
 
 If the MOOSE folder already exists, choose another name for the new folder in both the `mkdir` and `cd` lines. If Python cannot create a virtual environment on Debian or Ubuntu, install the `python3-venv` package for your Python version.
 
@@ -40,9 +40,13 @@ If a command still invokes an old installation, activate the intended environmen
 python -c "import shutil, sys; print(sys.executable, shutil.which('moosez'))"
 ```
 
+## Why does python-gdcm fail to build?
+
+Our Linux release check failed on Python 3.15 when pip tried to build `python-gdcm` from source. Use Python 3.11–3.14. For example, with Python 3.13 installed, create a fresh environment with `python3.13 -m venv .venv` on macOS or Linux, or `py -3.13 -m venv .venv` in PowerShell. Continue with the [installation instructions](README.md#install-with-python) after the environment creation step.
+
 ## Why does pip say it cannot find nnunetv2 2.9.0?
 
-The [nnU-Net 2.9.0 package](https://pypi.org/project/nnunetv2/2.9.0/) is available on PyPI. Check `python --version` for Python 3.11 or newer, upgrade pip and confirm your package mirror includes this release. Then retry in a fresh environment.
+The [nnU-Net 2.9.0 package](https://pypi.org/project/nnunetv2/2.9.0/) is available on PyPI. Check `python --version` for Python 3.11–3.14, upgrade pip and confirm your package mirror includes this release. Then retry in a fresh environment.
 
 ```sh
 python -m pip install --upgrade pip

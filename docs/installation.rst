@@ -16,7 +16,10 @@ Read :doc:`upgrading` and :ref:`model-cache` before running 4.0.0.
 Install with Python
 -------------------
 
-Use `Python 3.11 or newer <https://www.python.org/downloads/>`_, curl and internet access.
+Use `Python 3.11–3.14 <https://www.python.org/downloads/>`_, curl and internet access.
+If your default Python is 3.15, install Python 3.13 and use
+``python3.13 -m venv .venv`` or ``py -3.13 -m venv .venv`` on Windows
+to create the environment. The Linux build of python-gdcm can fail on 3.15.
 If you prefer Docker, :ref:`skip to the container instructions <install-docker>`.
 
 Run the block for your system in a terminal. It creates a new folder and
@@ -175,7 +178,7 @@ For DICOM, mount a writable working copy of the :doc:`subject folders
 Installation help
 -----------------
 
-* **pip cannot find nnunetv2.** Check that Python is at least 3.11 and
+* **pip cannot find nnunetv2.** Use Python 3.11–3.14 and check that
   your package index includes nnunetv2 2.9.0. Upgrade pip in a fresh
   environment and run ``python -m pip install moosez==4.0.0``.
 * **The CLI does not recognize -i.** Check that ``moosez -h`` lists

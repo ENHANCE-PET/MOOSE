@@ -1,6 +1,6 @@
 # Installing and testing MOOSE
 
-Run commands from the repository root. Use Python 3.11 or newer and internet access for the first install. In Windows PowerShell, use `py` in place of `python3`.
+Run commands from the repository root. Use Python 3.11–3.14 and internet access for the first install. In Windows PowerShell, use `py` in place of `python3`.
 
 ## Test this checkout
 

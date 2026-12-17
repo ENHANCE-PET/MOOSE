@@ -32,7 +32,7 @@ Install alongside the old build
    download URLs. Copy the full ``nnunet_trained_models`` folder, including
    ``model_version.json`` in each legacy dataset. A missing or mismatched
    version file can trigger replacement of that dataset.
-2. Follow the :doc:`installation` instructions in a new Python 3.11+ environment
+2. Follow the :doc:`installation` instructions in a new Python 3.11–3.14 environment
    or :ref:`pull the Docker image <install-docker>`. The Git preview may already
    report nnU-Net 2.9.0. A fresh environment ensures pip installs the PyPI release.
 3. Before prediction, point ``MOOSE_MODELS_DIR`` at the folder containing
