@@ -4,14 +4,16 @@ https://github.com/user-attachments/assets/8f615aa7-73dc-4ed9-81b1-3ad77547590b
 
 **MOOSE turns 3D medical images into anatomical masks.** It runs on a **CPU**, an **NVIDIA GPU** (CUDA) or an **Apple silicon GPU** (MPS).
 
-[Install](#install-with-python) · [Docker](https://github.com/ENHANCE-PET/MOOSE/blob/main/DOCKER.md) · [Coding agents](https://github.com/ENHANCE-PET/MOOSE/blob/main/AGENTS.md) · [Models](https://github.com/ENHANCE-PET/MOOSE/blob/main/MODELS.md) · [Python API](https://github.com/ENHANCE-PET/MOOSE/blob/main/USAGE.md#python-api) · [Upgrading](https://github.com/ENHANCE-PET/MOOSE/blob/main/UPGRADING.md) · [Citations](#citations)
+**New to MOOSE?** [Run your first CT with Python](#install-with-python) or [use Docker](https://github.com/ENHANCE-PET/MOOSE/blob/main/DOCKER.md). [Using a coding agent?](https://github.com/ENHANCE-PET/MOOSE/blob/main/AGENTS.md)
+
+**Already using MOOSE?** [Upgrade to 4.0.1](#upgrade-to-401) · [Check your integration](https://github.com/ENHANCE-PET/MOOSE/blob/main/UPGRADING.md#integration-checklist) · [Browse models and labels](https://github.com/ENHANCE-PET/MOOSE/blob/main/MODELS.md) · [Citations](#citations)
 
 > [!IMPORTANT]
-> **Upgrading from 3.2.2?** Four CT models could reverse left and right. [Check affected models and integrations](https://github.com/ENHANCE-PET/MOOSE/blob/main/UPGRADING.md) before reusing results. Keep matching weights and install 4.0.0 in a fresh environment.
+> **Coming from 3.2.2?** Four CT models could reverse left and right. [Check affected models and rerun affected scans](https://github.com/ENHANCE-PET/MOOSE/blob/main/UPGRADING.md#from-322-or-the-streaming-preview) before reusing results. Keep matching weights and use a fresh Python environment.
 
 ## Install with Python
 
-Start with one chest CT. [uv](https://docs.astral.sh/uv/getting-started/installation/) gets Python 3.13 and creates a separate environment for MOOSE. It installs [MOOSE 4.0.0 from PyPI](https://pypi.org/project/moosez/4.0.0/) with nnU-Net 2.9.0. **You can run the example on CPU or GPU.** MOOSE checks for NVIDIA CUDA, Apple silicon MPS and CPU in that order.
+Start with one chest CT. [uv](https://docs.astral.sh/uv/getting-started/installation/) gets Python 3.13 and creates a separate environment for MOOSE. It installs [MOOSE 4.0.1 from PyPI](https://pypi.org/project/moosez/4.0.1/) with nnU-Net 2.9.0. **You can run the example on CPU or GPU.** MOOSE checks for NVIDIA CUDA, Apple silicon MPS and CPU in that order.
 
 Use a terminal in a writable folder. Keep internet access on for the first run. Python packages can take several GB, and the first prediction downloads about 0.5 GB of model weights. [Prefer Docker?](https://github.com/ENHANCE-PET/MOOSE/blob/main/DOCKER.md)
 
@@ -31,7 +33,7 @@ mkdir moose-demo
 cd moose-demo
 uv venv --python 3.13
 source .venv/bin/activate
-uv pip install moosez==4.0.0
+uv pip install moosez==4.0.1
 curl -fL https://raw.githubusercontent.com/ENHANCE-PET/MOOSE/main/examples/ct/CT_CPTAC_SAR.nii.gz -o CT_CPTAC_SAR.nii.gz
 moosez -i CT_CPTAC_SAR.nii.gz -o results -m clin_ct_organs
 ```
@@ -51,7 +53,7 @@ Start in a folder that doesn’t already contain `moose-demo`. You can run the e
 mkdir moose-demo
 cd moose-demo
 uv venv --python 3.13
-uv pip install --python .venv\Scripts\python.exe moosez==4.0.0
+uv pip install --python .venv\Scripts\python.exe moosez==4.0.1
 curl.exe -fL https://raw.githubusercontent.com/ENHANCE-PET/MOOSE/main/examples/ct/CT_CPTAC_SAR.nii.gz -o CT_CPTAC_SAR.nii.gz
 .\.venv\Scripts\moosez.exe -i CT_CPTAC_SAR.nii.gz -o results -m clin_ct_organs
 ```
@@ -61,7 +63,7 @@ curl.exe -fL https://raw.githubusercontent.com/ENHANCE-PET/MOOSE/main/examples/c
 <details>
 <summary><strong>Already use pip? Install without uv</strong></summary>
 
-Use Python 3.11–3.14. We recommend Python 3.13. In a fresh virtual environment, run `python -m pip install moosez==4.0.0`. To create the environment from scratch, choose the block for your system.
+Use Python 3.11–3.14. We recommend Python 3.13. In a fresh virtual environment, run `python -m pip install moosez==4.0.1`. To create the environment from scratch, choose the block for your system.
 
 **macOS and Linux**
 
@@ -71,7 +73,7 @@ cd moose-demo
 python3.13 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
-python -m pip install moosez==4.0.0
+python -m pip install moosez==4.0.1
 ```
 
 **Windows PowerShell**
@@ -81,14 +83,14 @@ mkdir moose-demo
 cd moose-demo
 py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
-.\.venv\Scripts\python.exe -m pip install moosez==4.0.0
+.\.venv\Scripts\python.exe -m pip install moosez==4.0.1
 ```
 
 Run the last two lines of the example for your system to download and segment the CT. [Help with Python 3.15](https://github.com/ENHANCE-PET/MOOSE/blob/main/FAQ.md#why-does-python-gdcm-fail-to-build)
 
 </details>
 
-**Before a larger NVIDIA run on Linux** · For five or more scans in one command, nnU-Net may try to compile GPU code. If you installed with uv or pip and don’t have a C compiler, run `export nnUNet_compile=false` in the same terminal first. GPU streaming stays on. The updated Docker image already sets this.
+**NVIDIA batches** work without installing a compiler. MOOSE 4.0.1 skips automatic compilation when it can’t find the required tools and keeps GPU streaming enabled.
 
 <details>
 <summary><strong>Optional compiler setup for Linux GPU batches</strong></summary>
@@ -116,7 +118,7 @@ g++ --version
 unset nnUNet_compile
 ```
 
-No administrator access? Use `export nnUNet_compile=false` before starting MOOSE. [GPU batch troubleshooting](https://github.com/ENHANCE-PET/MOOSE/blob/main/FAQ.md#can-i-run-large-batches-on-an-nvidia-gpu)
+A uv-managed Python normally includes the Python headers. If you see a compiler error, run `export nnUNet_compile=false` and retry in a fresh output folder. [GPU batch troubleshooting](https://github.com/ENHANCE-PET/MOOSE/blob/main/FAQ.md#can-i-run-large-batches-on-an-nvidia-gpu)
 
 </details>
 
@@ -133,6 +135,22 @@ To run MOOSE again, open `moose-demo` in a terminal and run `source .venv/bin/ac
 Look up the label IDs in `results/clin_CT_organs_organ_indices.json`. The `accelerator` field in `results/MOOSE_information.json` tells you which device ran the model.
 
 [Run your own scans](https://github.com/ENHANCE-PET/MOOSE/blob/main/USAGE.md) · [Choose a model](https://github.com/ENHANCE-PET/MOOSE/blob/main/MODELS.md) · [Troubleshooting](https://github.com/ENHANCE-PET/MOOSE/blob/main/FAQ.md)
+
+## Upgrade to 4.0.1
+
+**From 4.0.0** · Keep your model weights. Activate the environment you use for MOOSE and choose one command.
+
+| How you installed MOOSE | How to update |
+| --- | --- |
+| uv | `uv pip install --upgrade moosez==4.0.1` |
+| pip | `python -m pip install --upgrade moosez==4.0.1` |
+| Docker | `docker pull lalithshiyam/moosez:4.0.1` and recreate your container using that tag. Keep the volume at `/usr/local/models`. |
+
+**From 3.2.2 or the streaming preview** · [Save your cache and follow the migration guide](https://github.com/ENHANCE-PET/MOOSE/blob/main/UPGRADING.md#from-322-or-the-streaming-preview). Use a fresh Python environment even if the preview already reports nnU-Net 2.9.0.
+
+**Check the update** · Run one familiar scan in a new output folder. Check that `MOOSE_information.json` reports `tool_version` **4.0.1**, then compare the overlay and statistics. Version 4.0.1 preserves the original NIfTI spatial transforms when the output grid matches the input and handles missing compiler tools on NVIDIA GPUs. [See the changes](https://github.com/ENHANCE-PET/MOOSE/blob/main/CHANGELOG.md).
+
+**Want more structures?** Run `moosez -i CT_CPTAC_SAR.nii.gz -o anatomy -m clin_ct_anatomy` from the demo folder. The 127-structure model downloads its own weights on first use. [Add it to an existing Docker setup](https://github.com/ENHANCE-PET/MOOSE/blob/main/DOCKER.md#add-the-127-label-anatomy-model-to-an-existing-cache).
 
 ## Explore MOOSE
 

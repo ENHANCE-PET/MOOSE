@@ -1,6 +1,6 @@
 # MOOSE troubleshooting
 
-These answers cover MOOSE 4.0.0. Start with the [first run](README.md#install-with-python), [Docker instructions](DOCKER.md#run-with-docker) or [upgrade and integration guide](docs/upgrading.rst).
+These answers cover MOOSE 4.0.1. Start with the [first run](README.md#install-with-python), [Docker instructions](DOCKER.md#run-with-docker) or [upgrade and integration guide](docs/upgrading.rst).
 
 ## What do I need to try MOOSE for the first time?
 
@@ -8,9 +8,9 @@ The [quick start](README.md#install-with-python) uses uv to install Python 3.13,
 
 ## Can I run large batches on an NVIDIA GPU?
 
-Yes. With MOOSE 4.0.0, nnU-Net 2.9.0 can try to compile GPU code when a single call processes **five or more scans**. On a Linux machine without a C compiler, this can stop the run with `Failed to find C compiler`, even if the single-scan example worked.
+Yes. With uv or pip, MOOSE 4.0.1 checks for C and C++ compilers and Python headers before letting nnU-Net automatically compile CUDA code. When tools are missing, GPU streaming continues without compilation. Explicit settings take precedence. CPU and Apple silicon users can skip compiler setup.
 
-**Installed with uv or pip?** If your Linux GPU host lacks a compiler or you’re unsure, run this in the terminal you’ll use for the batch.
+**Why did a single CT work but my batch failed?** nnU-Net 2.9.0 can enable compilation for **five or more scans** in one call. In 4.0.0 this could trigger `Failed to find C compiler`. [Upgrade to 4.0.1](README.md#upgrade-to-401). If installed tools are broken, or you need to stay on 4.0.0, disable compilation in the terminal you use for the batch.
 
 ```sh
 export nnUNet_compile=false
@@ -28,7 +28,7 @@ python -c "import pathlib, sysconfig; print((pathlib.Path(sysconfig.get_path('in
 
 A uv-managed Python normally includes these headers. If the check prints `False` for the system Python, install its matching development package (`python3-dev` on Ubuntu/Debian or `python3-devel` on Fedora for the default system version). For a different Python version, use its matching headers or create a fresh environment with `uv venv --python 3.13`.
 
-**Using Docker?** [Pull the updated 4.0.0 image](DOCKER.md) and recreate the container. It already includes the setting. If you have to keep the original image, add `-e nnUNet_compile=false` before the image name in `docker run`.
+**Using Docker?** [Pull 4.0.1](DOCKER.md) and recreate the container. It already disables compilation. If you have to keep the original 4.0.0 image, add `-e nnUNet_compile=false` before the image name in `docker run`.
 
 **Already saw the error?** Check `MOOSE_information.json` for failed cases and rerun those scans in a fresh output folder.
 
@@ -54,7 +54,7 @@ Open a terminal in the `moose-demo` folder. On macOS or Linux, run `source .venv
 
 ## Which build am I running?
 
-Run `uv pip show moosez nnunetv2` or `python -m pip show moosez nnunetv2` in the environment you use for prediction. MOOSE 4.0.0 uses nnU-Net 2.9.0. If you installed the preview from GitHub, create a fresh environment for 4.0.0. The preview dependency may already report 2.9.0.
+Run `uv pip show moosez nnunetv2` or `python -m pip show moosez nnunetv2` in the environment you use for prediction. MOOSE 4.0.1 uses nnU-Net 2.9.0. If you installed the preview from GitHub, create a fresh environment for 4.0.1. The preview dependency may already report 2.9.0.
 
 For Docker, record the [image digest](DOCKER.md#run-with-docker).
 
@@ -74,7 +74,7 @@ The [nnU-Net 2.9.0 package](https://pypi.org/project/nnunetv2/2.9.0/) is availab
 
 ```sh
 python -m pip install --upgrade pip
-python -m pip install moosez==4.0.0
+python -m pip install moosez==4.0.1
 ```
 
 ## Do I need to download the models again?
@@ -96,7 +96,7 @@ Some existing models use an earlier nnU-Net configuration format. The streaming 
 
 ## I see three lobes on the left. What should I check?
 
-MOOSE 4.0.0 corrects an orientation issue in `clin_ct_lungs`, `clin_ct_fast_cardiac`, `clin_ct_ALPACA` and `clin_ct_PUMA`. Reprocess the original images with the corrected build. Changing the label names alone cannot restore the lobe boundaries.
+MOOSE 4.0.0 and later correct an orientation issue in `clin_ct_lungs`, `clin_ct_fast_cardiac`, `clin_ct_ALPACA` and `clin_ct_PUMA`. Reprocess the original images with the corrected build. Changing the label names alone cannot restore the lobe boundaries.
 
 Check a known test case in patient coordinates. Compare the original mask with any DICOM SEG export and its display. If the results disagree, inspect the conversion and viewing paths. A converter reading `*_organ_indices.json` needs to handle the new SNOMED code sequences, including laterality modifiers.
 

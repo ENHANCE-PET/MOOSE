@@ -864,3 +864,38 @@ def test_nifti_grid_tracks_source_codes_without_forcing_a_mismatched_grid(tmp_pa
     assert image_processing.nifti_grid(str(source), SimpleITK.Flip(mask, [True, False, False])) is None
     mask.SetOrigin((0., 0., 0.))
     assert image_processing.nifti_grid(str(source), mask) is None
+
+
+@pytest.mark.parametrize("available, headers, expected", [
+    (set(), True, False),
+    ({"gcc"}, True, False),
+    ({"g++"}, True, False),
+    ({"gcc", "g++"}, False, False),
+    ({"gcc", "g++"}, True, "auto"),
+])
+def test_auto_compile_requires_toolchain(tiny_model, monkeypatch, tmp_path, available, headers, expected):
+    for key in ("CC", "CXX", "nnUNet_compile"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setattr("shutil.which", lambda cmd: cmd if cmd in available else None)
+    if headers:
+        (tmp_path / "Python.h").touch()
+    monkeypatch.setattr("sysconfig.get_path", lambda name: str(tmp_path))
+    # No GPU is needed to check the policy before lazy predictor initialisation.
+    assert streaming.MoosePredictor(tiny_model, "cuda:0")._compile == expected
+    assert streaming.MoosePredictor(tiny_model, "cpu")._compile == "auto"
+
+
+def test_compile_respects_overrides(tiny_model, monkeypatch, tmp_path):
+    monkeypatch.delenv("nnUNet_compile", raising=False)
+    monkeypatch.setattr("shutil.which", lambda cmd: None)
+    assert streaming.MoosePredictor(tiny_model, "cuda", compile=True)._compile is True
+    assert streaming.MoosePredictor(tiny_model, "cuda", compile=False)._compile is False
+    monkeypatch.setenv("nnUNet_compile", "true")
+    assert streaming.MoosePredictor(tiny_model, "cuda")._compile == "auto"
+    monkeypatch.delenv("nnUNet_compile")
+    monkeypatch.setenv("CC", "custom-cc")
+    monkeypatch.setenv("CXX", "custom-cxx")
+    (tmp_path / "Python.h").touch()
+    monkeypatch.setattr("sysconfig.get_path", lambda name: str(tmp_path))
+    monkeypatch.setattr("shutil.which", lambda cmd: cmd if cmd.startswith("custom-") else None)
+    assert streaming.MoosePredictor(tiny_model, "cuda")._compile == "auto"

@@ -1,8 +1,14 @@
-# Upgrading from 3.2.2 to 4.0.0
+# Upgrading to 4.0.1
+
+## From 4.0.0
+
+[Update with uv, pip or Docker](README.md#upgrade-to-401). Keep your existing model cache. This patch preserves NIfTI spatial transforms on matching grids and skips automatic CUDA compilation when required build tools are missing. No model weights changed. Test a known case in a fresh output folder and check `tool_version` in `MOOSE_information.json`. If you run a service, [check your integration](#integration-checklist).
+
+## From 3.2.2 or the streaming preview
 
 1. **Check earlier results** from `clin_ct_lungs`, `clin_ct_fast_cardiac`, `clin_ct_ALPACA` and `clin_ct_PUMA`. These models could receive images with left and right reversed. Rerun affected scans from the original images. Renaming lobes cannot restore missing boundaries.
-2. **Keep the old environment and [save its model cache](#reuse-model-weights).** Install 4.0.0 with [Python 3.11–3.14](README.md#install-with-python) in a fresh environment or [pull the versioned Docker image](DOCKER.md#run-with-docker). Connect your cache before the first prediction. Use a fresh environment even if you tried the preview. Its Git build of nnU-Net can also report 2.9.0.
-3. **Record the build.** Run `uv pip show moosez nnunetv2` or `python -m pip show moosez nnunetv2` and check for MOOSE 4.0.0 and nnU-Net 2.9.0. For Docker, record the digest of `lalithshiyam/moosez:4.0.0`.
+2. **Keep the old environment and [save its model cache](#reuse-model-weights).** Install 4.0.1 with [Python 3.11–3.14](README.md#install-with-python) in a fresh environment or [pull the versioned Docker image](DOCKER.md#run-with-docker). Connect your cache before the first prediction. Use a fresh environment even if you tried the preview. Its Git build of nnU-Net can also report 2.9.0.
+3. **Record the build.** Run `uv pip show moosez nnunetv2` or `python -m pip show moosez nnunetv2` and check for MOOSE 4.0.1 and nnU-Net 2.9.0. For Docker, record the digest of `lalithshiyam/moosez:4.0.1`.
 4. **Compare known cases in a fresh output folder.** Streaming resamples scores before choosing a label. Boundaries and measured volumes can change even for other models. Check laterality on a known reference case in your own workflow.
 
 ## Integration checklist
@@ -16,7 +22,7 @@
 
 **[Read the migration guide](docs/upgrading.rst)** for before-and-after JSON, output paths, model ordering and a test plan. See the [full changelog](CHANGELOG.md) for all changes.
 
-**The new `clin_ct_anatomy` model is still in testing.** Keep your current model for the upgrade. Evaluate its 127-label alternative separately.
+**Adding CT Anatomy?** [Deploy `clin_ct_anatomy` alongside your existing jobs](DOCKER.md#add-the-127-label-anatomy-model-to-an-existing-cache). Its 127 structures use their own label IDs. For example, the right middle lobe is 33 in anatomy and 4 in lungs. Check a known case in your viewer, including the statistics for each model.
 
 ## Reuse model weights
 

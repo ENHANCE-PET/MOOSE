@@ -1,18 +1,18 @@
 # Run with Docker
 
-## Pull MOOSE 4.0.0 on Linux x86-64
+## Pull MOOSE 4.0.1 on Linux x86-64
 
-Use the [versioned Docker Hub image](https://hub.docker.com/r/lalithshiyam/moosez/tags?name=4.0.0) on CPU or NVIDIA GPU. Use `latest` to follow the [validated stable image](.github/workflows/promote-docker.yml). Pin `4.0.0` or its digest for repeatable deployments. [Review the upgrade checklist](UPGRADING.md) before replacing 3.2.2 or the early streaming preview.
+Use the [versioned Docker Hub image](https://hub.docker.com/r/lalithshiyam/moosez/tags?name=4.0.1) on CPU or NVIDIA GPU. Use `latest` to follow the [validated stable image](.github/workflows/promote-docker.yml). Pin `4.0.1` or its digest for repeatable deployments. [Review the upgrade checklist](UPGRADING.md) before replacing 3.2.2 or the early streaming preview.
 
 ```sh
-docker pull lalithshiyam/moosez:4.0.0
-docker run --rm lalithshiyam/moosez:4.0.0 -h
-docker image inspect lalithshiyam/moosez:4.0.0 --format '{{index .RepoDigests 0}}'
+docker pull lalithshiyam/moosez:4.0.1
+docker run --rm lalithshiyam/moosez:4.0.1 -h
+docker image inspect lalithshiyam/moosez:4.0.1 --format '{{index .RepoDigests 0}}'
 ```
 
 Record the digest from the last command to identify the exact image used for a run.
 
-**Already pulled 4.0.0?** Pull it again and recreate your container before running GPU batches. The first 4.0.0 image could fail with `Failed to find C compiler` on five or more scans. The updated image keeps GPU streaming enabled and sets `nnUNet_compile=false`. Your existing weights and cache mount stay the same.
+**Updating an existing service?** Set the image tag to `4.0.1` and recreate the container. Keep your cache mounted at `/usr/local/models`. The image sets `nnUNet_compile=false` to avoid compiler errors on larger GPU batches. GPU streaming stays enabled.
 
 ### Try a chest CT
 
@@ -25,23 +25,23 @@ docker run --rm \
   -v "$PWD/input:/input:ro" \
   -v "$PWD/results:/output" \
   -v "$PWD/models:/usr/local/models" \
-  lalithshiyam/moosez:4.0.0 -i /input -o /output -m clin_ct_organs
+  lalithshiyam/moosez:4.0.1 -i /input -o /output -m clin_ct_organs
 ```
 
 [Check the output files](README.md#check-your-first-result). Reuse the `models` folder across runs. For your own data, replace the input mount and choose a fresh output folder. [Review the integration checklist](UPGRADING.md#integration-checklist) before switching an existing service.
 
 ### Add the 127-label anatomy model to an existing cache
 
-MOOSE 4.0.0 supports `clin_ct_anatomy`. Its weights download on first use. To prepare an offline service, run this once with internet access and a writable cache. Replace `$PWD/models` with the same host directory or named volume your service already mounts.
+MOOSE 4.0.1 supports `clin_ct_anatomy`. Its weights download on first use. To prepare an offline service, run this once with internet access and a writable cache. Replace `$PWD/models` with the same host directory or named volume your service already mounts.
 
 ```sh
 docker run --rm -v "$PWD/models:/usr/local/models" \
-  lalithshiyam/moosez:4.0.0 -md clin_ct_anatomy
+  lalithshiyam/moosez:4.0.1 -md clin_ct_anatomy
 ```
 
 Keep the mount at `/usr/local/models`. Inside the container, `MOOSE_MODELS_DIR` defaults to `/usr/local/models/nnunet_trained_models`. The new weights go in `Dataset302_Enhance-PET-1_6k_CT` alongside your existing models. You can mount the cache read-only after downloading all required weights.
 
-Use `-m clin_ct_anatomy` in a separate evaluation job while this model is being tested. The corrected `clin_ct_lungs` model reuses matching lung weights and works independently.
+Add a **CT Anatomy** job with `-m clin_ct_anatomy` alongside your existing jobs. Use a separate output folder and the label dictionary from each model. For example, the right middle lobe is label 4 in `clin_ct_lungs` and 33 in `clin_ct_anatomy`. [Verify the overlays and statistics](UPGRADING.md#integration-checklist) before switching users over.
 
 ## Build from source
 

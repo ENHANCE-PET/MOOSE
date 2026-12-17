@@ -1,7 +1,7 @@
 System requirements
 ===================
 
-For MOOSE 4.0.0, choose one of the following setups.
+For MOOSE 4.0.1, choose one of the following setups.
 
 * **Python** on Linux, macOS or Windows with Python 3.11–3.14 and pip.
   The example uses curl to download the sample CT.

@@ -1,7 +1,11 @@
 # Changelog
 
-## Unreleased
+## 4.0.1 — 17 December 2026
 
+[First installation](README.md#install-with-python) · [Upgrade an existing installation](UPGRADING.md)
+
+- Skip automatic CUDA compilation if C or C++ compilers or Python headers are missing. This protects batches of five or more scans while keeping GPU streaming enabled. Explicit compilation settings still take precedence.
+- Keep existing weights, label IDs and the Docker model cache mount at `/usr/local/models`. The image disables compilation by default.
 - Preserve the original NIfTI spatial transforms for multilabel and individual masks when the input coordinates match the restored mask grid. This avoids small header shifts on nearly orthogonal grids. Mask voxels are unchanged. CT intensity scaling, free text and extensions are excluded.
 
 ## 4.0.0 — 17 December 2026

@@ -20,6 +20,8 @@ and preprocess upcoming images and write finished results during prediction.
 import functools
 import itertools
 import os
+import shutil
+import sysconfig
 import time
 from collections import Counter, deque
 from concurrent.futures import Future, ThreadPoolExecutor, wait
@@ -228,6 +230,13 @@ def export_case(segmentation: np.ndarray, properties: dict, model: models.Model,
 
 
 # ------------------------------------------------------------------ the pipeline ------------------------------------
+def _has_compile_toolchain() -> bool:
+    """Triton builds a C extension and Inductor may also need a C++ compiler."""
+    cc = shutil.which(os.environ["CC"]) if os.environ.get("CC") else (shutil.which("gcc") or shutil.which("clang"))
+    cxx = shutil.which(os.environ.get("CXX") or "g++")
+    return bool(cc and cxx and os.path.isfile(os.path.join(sysconfig.get_path("include"), "Python.h")))
+
+
 class MoosePredictor:
     """
     The models of a call, loaded once; predict() takes any number of subjects, as often as needed. The networks are built
@@ -237,7 +246,8 @@ class MoosePredictor:
         with MoosePredictor(['clin_ct_organs', 'clin_ct_body_composition'], 'cuda') as moose:
             label_images = moose.predict(['ct_1.nii.gz', 'ct_2.nii.gz'])       # per image {model identifier: image}
 
-    torch.compile follows nnU-Net's 'auto' policy (on for calls with more than a few subjects) unless compile is set.
+    Automatic CUDA compilation follows nnU-Net's batch policy when build tools are present.
+    An explicit compile argument or nnUNet_compile setting takes precedence.
     """
 
     def __init__(self, model_identifiers: Union[str, models.Model, Sequence[Union[str, models.Model]]],
@@ -263,6 +273,9 @@ class MoosePredictor:
                 roi = self.models[model.roi['model']]
                 if (roi.reader, roi.orientation, roi.modality_full) != (model.reader, model.orientation, model.modality_full):
                     raise ValueError(f"{model} and the model of its roi, {roi}, must read the same images the same way")
+        if (self.device.type == "cuda" and compile in ("auto", None)
+                and "nnUNet_compile" not in os.environ and not _has_compile_toolchain()):
+            compile = False
         self._compile, self._output_manager = compile, output_manager
         self._predictors, self._predictors_lock = None, Lock()
 
