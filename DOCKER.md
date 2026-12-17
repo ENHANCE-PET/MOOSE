@@ -1,15 +1,16 @@
 # Run with Docker
 
-## Pull the preview on Linux x86-64
+## Pull MOOSE 4.0.0 on Linux x86-64
 
-Use this [tested Docker Hub image](https://hub.docker.com/r/lalithshiyam/moosez/tags?name=preview-fe4ca73) for CPU or NVIDIA GPU. It contains the orientation fix from [`fe4ca73` on `main`](https://github.com/ENHANCE-PET/MOOSE/commit/fe4ca73c628052ef97334e95cbc866998645f4d7). The `3.2.2` image predates the fix. Pin the preview tag in your integration.
+Use the [versioned Docker Hub image](https://hub.docker.com/r/lalithshiyam/moosez/tags?name=4.0.0) on CPU or NVIDIA GPU. Pin `4.0.0` for repeatable deployments. The `latest` tag is promoted separately and may still point to an older version. [Review the upgrade checklist](UPGRADING.md) before replacing 3.2.2 or the early streaming preview.
 
 ```sh
-docker pull lalithshiyam/moosez:preview-fe4ca73
-docker run --rm lalithshiyam/moosez:preview-fe4ca73 -h
+docker pull lalithshiyam/moosez:4.0.0
+docker run --rm lalithshiyam/moosez:4.0.0 -h
+docker image inspect lalithshiyam/moosez:4.0.0 --format '{{index .RepoDigests 0}}'
 ```
 
-Check that the help lists `-i` and `clin_ct_anatomy`. The package can still report 3.2.2. To pin the exact build, use `lalithshiyam/moosez@sha256:ececa1c107f0e768525f01b22271aee9896512b69e905ae308ea45b4e8b2b23e`.
+Record the digest from the last command to identify the exact image used for a run.
 
 ### Try a chest CT
 
@@ -22,7 +23,7 @@ docker run --rm \
   -v "$PWD/input:/input:ro" \
   -v "$PWD/results:/output" \
   -v "$PWD/models:/usr/local/models" \
-  lalithshiyam/moosez:preview-fe4ca73 -i /input -o /output -m clin_ct_organs
+  lalithshiyam/moosez:4.0.0 -i /input -o /output -m clin_ct_organs
 ```
 
 [Check the output files](README.md#check-your-first-result). Reuse the `models` folder across runs. For your own data, replace the input mount and choose a fresh output folder. [Review the integration checklist](UPGRADING.md#integration-checklist) before switching an existing service.

@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to publish, for example moosez-v.3.2.2"
+        description: "Release tag to publish, for example moosez-v.4.0.0"
         required: true
         type: string
 
@@ -42,7 +42,7 @@ jobs:
           fi
 
           if [[ ! "$TAG" =~ ^moosez-v\.([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
-            echo "Release tag must look like moosez-v.3.2.2; got '$TAG'." >&2
+            echo "Release tag must look like moosez-v.4.0.0; got '$TAG'." >&2
             exit 1
           fi
 
@@ -264,7 +264,8 @@ jobs:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
 
-      - name: Build and push Docker image
+      # Keep production on its current digest until the versioned image is validated.
+      - name: Build and push versioned Docker image
         uses: docker/build-push-action@v5
         with:
           context: .
@@ -275,4 +276,3 @@ jobs:
           tags: |
             ${{ secrets.DOCKER_USERNAME }}/moosez:${{ needs.release-meta.outputs.docker_version }}
             ${{ secrets.DOCKER_USERNAME }}/moosez:${{ needs.release-meta.outputs.version }}
-            ${{ secrets.DOCKER_USERNAME }}/moosez:latest

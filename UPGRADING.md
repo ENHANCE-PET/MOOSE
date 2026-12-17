@@ -1,8 +1,8 @@
-# Upgrading from 3.2.2
+# Upgrading from 3.2.2 to 4.0.0
 
 1. **Check earlier results** from `clin_ct_lungs`, `clin_ct_fast_cardiac`, `clin_ct_ALPACA` and `clin_ct_PUMA`. These models could receive images with left and right reversed. Rerun affected scans from the original images. Renaming lobes cannot restore missing boundaries.
-2. **Keep the old environment and [save its model cache](#reuse-model-weights).** Install the preview in a separate folder using [Python](README.md#install-with-python) or [Docker](DOCKER.md#run-with-docker). Connect your cache before the first prediction. The published `moosez==3.2.2` predates the fix.
-3. **Record the build.** Run `git rev-parse HEAD` in the checkout. Both builds can display 3.2.2. Check that `moosez -h` lists `-i` and `clin_ct_anatomy`. For Docker, [pull `preview-fe4ca73`](DOCKER.md#pull-the-preview-on-linux-x86-64) and record its digest.
+2. **Keep the old environment and [save its model cache](#reuse-model-weights).** Install 4.0.0 with [Python 3.11+](README.md#install-with-python) in a fresh environment or [pull the versioned Docker image](DOCKER.md#run-with-docker). Connect your cache before the first prediction. Use a fresh environment even if you tried the preview. Its Git build of nnU-Net can also report 2.9.0.
+3. **Record the build.** Run `python -m pip show moosez nnunetv2` and check for MOOSE 4.0.0 and nnU-Net 2.9.0. For Docker, record the digest of `lalithshiyam/moosez:4.0.0`.
 4. **Compare known cases in a fresh output folder.** Streaming resamples scores before choosing a label. Boundaries and measured volumes can change even for other models. Check laterality on a known reference case in your own workflow.
 
 ## Integration checklist
@@ -11,7 +11,7 @@
 | --- | --- |
 | Reads `*_organ_indices.json` or exports DICOM SEG | Update readers of `SNOMED.ID` and `SNOMED.name`. Read the new code sequences **and** side modifiers. Mask value 0 remains background even when absent from the dictionary. |
 | Uses its own label mapping | Check the model and label IDs, then compare the source image, mask and final viewer overlay in patient coordinates. |
-| Runs CLI batches | Keep `-d` for subject folders and CSVs. Check exit status and per-case outputs. A failed batch can leave successful masks on disk. |
+| Runs CLI batches | Select a model explicitly with `-m`. Keep `-d` for subject folders and CSVs. Check exit status and per-case outputs. A failed batch can leave successful masks on disk. |
 | Calls Python | Keep `from moosez import moose`. Replace imports from removed internal modules such as `moosez.workflows` and `moosez.predict`. |
 
 **[Read the migration guide](docs/upgrading.rst)** for before-and-after JSON, output paths, model ordering and a test plan. See the [full changelog](CHANGELOG.md) for all changes.

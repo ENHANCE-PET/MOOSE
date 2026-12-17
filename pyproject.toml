@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "moosez"
-version = "3.2.2"
+version = "4.0.0"
 description = "An AI-inference engine for 3D clinical and preclinical whole-body segmentation tasks"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -33,13 +33,14 @@ classifiers = [
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
   "Topic :: Scientific/Engineering :: Medical Science Apps.",
 ]
 
 dependencies = [
   "torch",
   "SimpleITK",
-  "nnunetv2>=2.9.0",
+  "nnunetv2==2.9.0",
   "halo",
   "pydicom>=2.4.5",
   "numpy",
@@ -57,6 +58,12 @@ dependencies = [
   "requests>=2.33.0",
   "nibabel"
 ]
+
+[project.urls]
+Homepage = "https://github.com/ENHANCE-PET/MOOSE"
+Documentation = "https://moosez.readthedocs.io/en/latest/"
+Changelog = "https://github.com/ENHANCE-PET/MOOSE/blob/main/CHANGELOG.md"
+Issues = "https://github.com/ENHANCE-PET/MOOSE/issues"
 
 [project.scripts]
 moosez = "moosez.moosez:main"

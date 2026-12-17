@@ -1,12 +1,12 @@
 # Changelog
 
-## Unreleased — streaming inference
+## 4.0.0 — 17 December 2026
 
 ### Upgrade notice for 3.2.2 users
 
 [First installation](README.md#install-with-python) · [Migration guide for integrations](docs/upgrading.rst) · [Troubleshooting](FAQ.md)
 
-**Check left and right on earlier outputs.** This preview corrects an input orientation error in
+**Check left and right on earlier outputs.** MOOSE 4.0.0 corrects an input orientation error in
 `clin_ct_lungs`, `clin_ct_fast_cardiac`, `clin_ct_ALPACA` and `clin_ct_PUMA`. Review affected
 results and rerun original images with the corrected build. For lung lobes, relabeling alone
 cannot recover the missing boundaries.
@@ -15,13 +15,12 @@ cannot recover the missing boundaries.
 [Connect your previous cache](UPGRADING.md#reuse-model-weights) before the first run. The new
 `clin_ct_anatomy` checkpoint downloads separately when requested.
 
-**Install the preview from the repository root.** The published 3.2.2 package predates these fixes.
-Record `git rev-parse HEAD` because the preview can display the same version number.
+**Install in a fresh environment.** Python 3.11 or newer is required. The preview used a Git build of nnU-Net that can report the same version as the published package.
 
-- [Python 3.11+](README.md#install-with-python) — `python -m pip install -r requirements.txt .`
-  installs the tested Git revision of nnU-Net.
-- [Docker](DOCKER.md#run-with-docker) — pull `lalithshiyam/moosez:preview-fe4ca73` or build the `source` target. Use `--build-arg CPU_ONLY=1`
-  for CPU inference without NVIDIA dependencies. Keep mounting the model cache at `/usr/local/models`.
+- [Python](README.md#install-with-python) — `python -m pip install moosez==4.0.0` installs nnU-Net 2.9.0 from PyPI.
+- [Docker](DOCKER.md#run-with-docker) — pull `lalithshiyam/moosez:4.0.0` and keep mounting the model cache at `/usr/local/models`.
+
+**Select a model explicitly.** Use `-m` with the CLI. Keep the public `from moosez import moose` entry point and replace imports from the removed `moosez.workflows` and `moosez.predict` modules.
 
 **Check downstream readers.** In `*_organ_indices.json` the `SNOMED` object now uses structured
 DICOM codes in place of `ID` and `name`. Preserve type modifiers such as left and right when
@@ -45,7 +44,7 @@ your export and viewing software before processing a batch.
 
 ### New
 - Select `-m clin_ct_anatomy` for the published ENHANCE.PET 1.6k CT model with 127 structures, including brain and skull
-  and excluding trachea. MOOSE downloads the checkpoint and nnU-Net plans on first use.
+  and excluding trachea. This optional model is still under evaluation. MOOSE downloads the checkpoint and nnU-Net plans on first use.
 - `-i <files or folders> -o <folder>`: image files without subject folders. Every image goes to every model, and the
   outputs go into one folder.
 - `-mi <archive.zip>` installs a model from a zip archive that holds its model folder, and prints the model's name.
@@ -54,6 +53,7 @@ your export and viewing software before processing a batch.
 - The start banner also cites the streaming-inference paper.
 
 ### Changed
+- Cross-modality statistics use unsigned label IDs when reslicing masks for SimpleITK 2.6.
 - Subject folders (`-d`) keep the 3.2.2 default of writing volume and intensity CSVs. Use `--no-statistics` to
   skip them. Direct file input (`-i`) writes these tables only with `-s` or `--statistics`.
 - `-herd` starts one process per GPU, each with its share of the subjects (`-herd N`: N GPUs). It was N parallel

@@ -132,7 +132,7 @@ def image_read(image_path: str) -> SimpleITK.Image:
 
 def reslice_label_image(reference_image: SimpleITK.Image, label_image: SimpleITK.Image) -> SimpleITK.Image:
     """
-    Reslices a label image onto the grid of another image (nearest neighbour), as int32.
+    Reslices a label image onto the grid of another image (nearest neighbour), as unsigned 32-bit labels.
 
     :param reference_image: The image whose grid the labels go to.
     :type reference_image: SimpleITK.Image
@@ -141,5 +141,6 @@ def reslice_label_image(reference_image: SimpleITK.Image, label_image: SimpleITK
     :return: The resliced label image.
     :rtype: SimpleITK.Image
     """
-    resliced = SimpleITK.Resample(label_image, reference_image, SimpleITK.Transform(), SimpleITK.sitkNearestNeighbor)
-    return SimpleITK.Cast(resliced, SimpleITK.sitkInt32)
+    # SimpleITK 2.6 requires unsigned label IDs for LabelIntensityStatisticsImageFilter.
+    return SimpleITK.Resample(label_image, reference_image, SimpleITK.Transform(), SimpleITK.sitkNearestNeighbor,
+                              outputPixelType=SimpleITK.sitkUInt32)

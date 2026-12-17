@@ -401,6 +401,18 @@ def test_moose_api_with_a_streaming_model(tiny_model, tmp_path):
     assert from_array.shape == array.shape and model.model_identifier == tiny_model
 
 
+def test_resliced_labels_use_unsigned_ids_for_intensity_statistics():
+    """SimpleITK 2.6 requires unsigned labels. Preserve IDs above 255 on the new grid."""
+    labels = SimpleITK.GetImageFromArray(np.array([[[0, 300, 127]]], dtype=np.uint16))
+    reference = SimpleITK.Image((2, 1, 1), SimpleITK.sitkFloat32)
+    reference.SetOrigin((1.0, 0.0, 0.0))
+    resliced = image_processing.reslice_label_image(reference, labels)
+    assert same_grid(resliced, reference)
+    values = SimpleITK.GetArrayViewFromImage(resliced)
+    assert values.dtype.kind == "u"
+    np.testing.assert_array_equal(values, [[[300, 127]]])
+
+
 def test_statistics_of_an_image_on_another_grid(tmp_path):
     """PET statistics of a CT label map: the label map is resliced onto the PET grid with nearest neighbour."""
     rng = np.random.default_rng(3)
