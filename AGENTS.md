@@ -28,7 +28,7 @@ After the PyPI check, use that environment’s CLI. Use a fresh output directory
 
 For other inputs, choose the [model](MODELS.md) explicitly and follow the [NIfTI or DICOM instructions](USAGE.md). Check `MOOSE_information.json` for the expected cases, accelerator and saved mask paths. Use the label dictionary written by that model. A successful smoke test verifies installation only. See the [integration checks](docs/upgrading.rst) for laterality and DICOM SEG.
 
-For a Linux CUDA batch of five or more scans without a C compiler, set `nnUNet_compile=false` in the job environment before inference. The single-scan check does not exercise automatic compilation. [GPU batch FAQ](FAQ.md#can-i-run-large-batches-on-an-nvidia-gpu).
+For Linux CUDA, also verify a batch of at least five distinct scans before deployment. This exercises the automatic compilation decision that the single-scan check skips. MOOSE 4.0.1 skips automatic compilation when build tools are missing. [GPU batch FAQ](FAQ.md#can-i-run-large-batches-on-an-nvidia-gpu).
 
 ## Test code changes
 

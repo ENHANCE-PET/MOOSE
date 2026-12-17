@@ -130,6 +130,54 @@ def image_read(image_path: str) -> SimpleITK.Image:
     return image
 
 
+def nifti_grid(source, image: SimpleITK.Image):
+    """Keep only the spatial fields of an input NIfTI on the restored mask grid.
+
+    ITK can orthogonalize a slightly sheared sform when writing. Reuse coordinates
+    only if the stored grid matches the physical grid we actually segmented.
+    """
+    if not isinstance(source, str) or not source.lower().endswith((".nii", ".nii.gz")):
+        return None
+    original = nibabel.load(source)
+    if not isinstance(original, nibabel.Nifti1Image) or original.shape != image.GetSize():
+        return None
+    header = original.header
+    if not (header["sform_code"] or header["qform_code"]):
+        return None
+    # Compare RAS millimetres. ITK exposes LPS coordinates in millimetres.
+    affine = np.eye(4)
+    affine[:3, :3] = np.asarray(image.GetDirection()).reshape(3, 3) * image.GetSpacing()
+    affine[:3, 3] = image.GetOrigin()
+    affine[:2] *= -1
+    units = header.get_xyzt_units()[0]
+    scale = {"meter": 1000., "micron": .001}.get(units, 1.)
+    if not np.allclose(original.affine[:3] * scale, affine[:3], rtol=0, atol=1e-5):
+        return None
+
+    # Start clean. Never copy intensity scaling, free text, or header extensions.
+    grid = type(header)()
+    grid.set_data_shape(original.shape)
+    grid.set_xyzt_units(units)
+    grid["pixdim"][:4] = header["pixdim"][:4]
+    for field in ("sform_code", "srow_x", "srow_y", "srow_z", "qform_code",
+                  "quatern_b", "quatern_c", "quatern_d", "qoffset_x", "qoffset_y", "qoffset_z"):
+        grid[field] = header[field]
+    return grid
+
+
+def write_label_map(image: SimpleITK.Image, path: str, grid=None) -> None:
+    """Save integer labels on the input lattice without resampling any voxels."""
+    if grid is None or not str(path).lower().endswith((".nii", ".nii.gz")):
+        SimpleITK.WriteImage(image, path, True)
+        return
+    # SimpleITK arrays are z,y,x. NIfTI indexes x,y,z. The affine already
+    # describes these indices, so no spatial flip or interpolation is needed.
+    data = SimpleITK.GetArrayViewFromImage(image).T
+    image_class = nibabel.Nifti2Image if isinstance(grid, nibabel.Nifti2Header) else nibabel.Nifti1Image
+    mask = image_class(data, affine=None, header=grid, dtype=data.dtype)
+    nibabel.save(mask, path)
+
+
 def reslice_label_image(reference_image: SimpleITK.Image, label_image: SimpleITK.Image) -> SimpleITK.Image:
     """
     Reslices a label image onto the grid of another image (nearest neighbour), as unsigned 32-bit labels.

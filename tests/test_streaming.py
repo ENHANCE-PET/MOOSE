@@ -795,3 +795,137 @@ def test_failed_subject_batch_writes_failure_and_stops_benchmark(tiny_model, tmp
     information = json.loads(information_path.read_text())
     assert information["failed_models"][tiny_model]["stage"] == "load"
     assert information["failed_models"][tiny_model]["status"] == "failed"
+
+
+def test_nifti_export_preserves_original_voxel_grid_and_clean_labels(tiny_model, tmp_path):
+    """Regression: ITK writing a near-orthogonal sform rounds away the source's small shear."""
+    import nibabel as nib
+
+    source = tmp_path / "CT_sheared.nii.gz"
+    data = SimpleITK.GetArrayFromImage(synthetic_ct()).T
+    affine = np.array([[1.49977815, -0.02565111, 0, -243.5], [0.02579618, 1.49978065, 0, -1.65],
+                       [0, 0, 1.5, -685], [0, 0, 0, 1]])
+    original = nib.Nifti1Image(data, affine)
+    original.set_sform(affine, code=2)
+    original.set_qform(affine, code=0)
+    original.header.set_xyzt_units("mm")
+    original.header["descrip"] = b"input-only"
+    original.header.set_slope_inter(2, -10)
+    original.header.extensions.append(nib.nifti1.Nifti1Extension(6, b"source only"))
+    nib.save(original, source)
+    reference = nib.load(source)
+    raw = SimpleITK.ReadImage(str(source))
+    with streaming.MoosePredictor([tiny_model], "cpu") as predictor:
+        in_memory = predictor.predict([raw])[0][tiny_model]
+    expected = SimpleITK.GetArrayFromImage(in_memory).T
+
+    dest = tmp_path / "out"
+    streaming.run_files([str(source)], str(dest), [tiny_model], "cpu", system.OutputManager(False, False),
+                        single_labels=True, statistics=True)
+    mask = nib.load(next(dest.glob("*segmentation*.nii.gz")))
+    assert np.array_equal(mask.affine, reference.affine)
+    assert mask.header.get_xyzt_units()[0] == "mm"
+    assert mask.header["sform_code"] == 2 and mask.header["qform_code"] == 0
+    assert mask.get_data_dtype().kind in "iu"
+    assert mask.dataobj.slope == 1 and mask.dataobj.inter == 0
+    assert not mask.header.extensions and not mask.header["descrip"].item()
+    assert np.array_equal(np.asanyarray(mask.dataobj), expected)
+    files = list((dest / constants.SINGLE_LABELS_FOLDER).rglob("*.nii.gz"))
+    assert files
+    for path in files:
+        binary = nib.load(path)
+        assert np.array_equal(binary.affine, reference.affine)
+        label = TINY_LABELS.index(path.name[:-7]) + 1
+        assert np.array_equal(np.asanyarray(binary.dataobj), expected == label)
+
+
+@pytest.mark.parametrize("sform,qform", [(0, 1), (2, 0), (1, 1)])
+def test_nifti_grid_tracks_source_codes_without_forcing_a_mismatched_grid(tmp_path, sform, qform):
+    import nibabel as nib
+
+    source = tmp_path / "source.nii"
+    affine = np.diag([-2., 1., 3., 1.])
+    affine[:3, 3] = [72., -4., 15.]
+    values = np.arange(600, dtype=np.uint16).reshape(10, 5, 12)
+    original = nib.Nifti1Image(values, affine)
+    original.set_sform(affine, code=sform)
+    original.set_qform(affine, code=qform)
+    nib.save(original, source)
+    mask = SimpleITK.ReadImage(str(source))
+    grid = image_processing.nifti_grid(str(source), mask)
+    assert grid is not None
+    path = tmp_path / "mask.nii.gz"
+    image_processing.write_label_map(mask, path, grid)
+    actual = nib.load(path)
+    assert np.array_equal(actual.affine, nib.load(source).affine)
+    assert actual.header["sform_code"] == sform and actual.header["qform_code"] == qform
+    assert np.array_equal(np.asanyarray(actual.dataobj), values)
+    assert image_processing.nifti_grid(str(source), mask[1:, :, :]) is None
+    assert image_processing.nifti_grid(str(source), SimpleITK.Flip(mask, [True, False, False])) is None
+    mask.SetOrigin((0., 0., 0.))
+    assert image_processing.nifti_grid(str(source), mask) is None
+
+
+@pytest.mark.parametrize("available, headers, expected", [
+    (set(), True, False),
+    ({"gcc"}, True, False),
+    ({"g++"}, True, False),
+    ({"gcc", "g++"}, False, False),
+    ({"gcc", "g++"}, True, "auto"),
+])
+def test_auto_compile_requires_toolchain(tiny_model, monkeypatch, tmp_path, available, headers, expected):
+    for key in ("CC", "CXX", "nnUNet_compile"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setattr("shutil.which", lambda cmd: cmd if cmd in available else None)
+    if headers:
+        (tmp_path / "Python.h").touch()
+    monkeypatch.setattr("sysconfig.get_path", lambda name: str(tmp_path))
+    # No GPU is needed to check the policy before lazy predictor initialisation.
+    assert streaming.MoosePredictor(tiny_model, "cuda:0")._compile == expected
+    assert streaming.MoosePredictor(tiny_model, "cpu")._compile == "auto"
+
+
+def test_compile_respects_overrides(tiny_model, monkeypatch, tmp_path):
+    monkeypatch.delenv("nnUNet_compile", raising=False)
+    monkeypatch.setattr("shutil.which", lambda cmd: None)
+    assert streaming.MoosePredictor(tiny_model, "cuda", compile=True)._compile is True
+    assert streaming.MoosePredictor(tiny_model, "cuda", compile=False)._compile is False
+    monkeypatch.setenv("nnUNet_compile", "true")
+    assert streaming.MoosePredictor(tiny_model, "cuda")._compile == "auto"
+    monkeypatch.delenv("nnUNet_compile")
+    monkeypatch.setenv("CC", "custom-cc")
+    monkeypatch.setenv("CXX", "custom-cxx")
+    (tmp_path / "Python.h").touch()
+    monkeypatch.setattr("sysconfig.get_path", lambda name: str(tmp_path))
+    monkeypatch.setattr("shutil.which", lambda cmd: cmd if cmd.startswith("custom-") else None)
+    assert streaming.MoosePredictor(tiny_model, "cuda")._compile == "auto"
+
+
+@pytest.mark.parametrize("layout", ["custom-cache", "docker", "download-root", "nested-download-root"])
+def test_prefetch_uses_inference_cache_and_includes_roi(tmp_path, monkeypatch, layout):
+    from moosez import moosez as cli
+
+    cache = tmp_path / "weights"
+    args = ["moosez", "-md", "clin_ct_body_composition", "-v-off"]
+    if layout == "docker":
+        cache = tmp_path / "models" / "nnunet_trained_models"
+    monkeypatch.setattr(system, "MODELS_DIRECTORY_PATH", str(cache))
+    if layout.endswith("download-root"):
+        cache = tmp_path / "export" / "models" / "nnunet_trained_models"
+        args.extend(["-md-out", str(cache if layout.startswith("nested") else tmp_path / "export")])
+
+    loaded, displayed = [], []
+
+    def record_model(self, model_identifier, output_manager, base_directory=None):
+        self.base_directory = base_directory or system.MODELS_DIRECTORY_PATH
+        self.model_identifier = model_identifier
+        self.roi = models.MODEL_METADATA[model_identifier].get(constants.KEY_ROI)
+        loaded.append((model_identifier, Path(self.base_directory)))
+
+    monkeypatch.setattr(models.Model, "__init__", record_model)
+    monkeypatch.setattr(system.OutputManager, "display_docker_usage",
+                        lambda self, path, model: displayed.append(Path(path)))
+    monkeypatch.setattr(sys, "argv", args)
+    cli.main()
+    assert loaded == [("clin_ct_body_composition", cache), ("clin_ct_fast_vertebrae", cache)]
+    assert displayed == [cache]

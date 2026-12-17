@@ -10,7 +10,7 @@ moosez -i "chest.nii.gz" -o chest-results -m clin_ct_lungs
 
 Read the command from left to right. `-i` selects the input, `-o` chooses where to save the mask and `-m` selects the model. Add `-s` for measurements.
 
-**A folder of CTs.** For five or more scans on an NVIDIA GPU, check the [Linux batch setting](FAQ.md#can-i-run-large-batches-on-an-nvidia-gpu) before you start. Keep filenames distinct. This example runs the 127-structure model (still in testing) on each image in `scans`.
+**A folder of CTs.** Keep filenames distinct. This example runs the 127-structure model on each image in `scans`. [NVIDIA batch FAQ](FAQ.md#can-i-run-large-batches-on-an-nvidia-gpu)
 
 ```sh
 moosez -i scans -o scan-results -m clin_ct_anatomy

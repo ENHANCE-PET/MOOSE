@@ -20,6 +20,8 @@ and preprocess upcoming images and write finished results during prediction.
 import functools
 import itertools
 import os
+import shutil
+import sysconfig
 import time
 from collections import Counter, deque
 from concurrent.futures import Future, ThreadPoolExecutor, wait
@@ -168,14 +170,15 @@ def label_slab(segmentation: np.ndarray, labels: Sequence[int], largest_componen
 
 
 # ------------------------------------------------------------------ outputs -----------------------------------------
-def write_single_labels(label_image: SimpleITK.Image, organ_indices: Dict[int, str], output_directory: str) -> None:
+def write_single_labels(label_image: SimpleITK.Image, organ_indices: Dict[int, str], output_directory: str,
+                        grid=None) -> None:
     """One binary file per label present (moosez -sl), written by threads from the label map in memory."""
     os.makedirs(output_directory, exist_ok=True)
     present = [label for label in image_processing.label_voxel_counts(label_image) if label in organ_indices]
 
     def write(label: int):
-        SimpleITK.WriteImage(SimpleITK.BinaryThreshold(label_image, label, label, 1, 0),
-                             os.path.join(output_directory, f"{organ_indices[label]}.nii.gz"))
+        mask = SimpleITK.BinaryThreshold(label_image, label, label, 1, 0)
+        image_processing.write_label_map(mask, os.path.join(output_directory, f"{organ_indices[label]}.nii.gz"), grid)
 
     with ThreadPoolExecutor(SINGLE_LABEL_THREADS) as executor:
         list(executor.map(write, present))
@@ -209,14 +212,17 @@ def export_case(segmentation: np.ndarray, properties: dict, model: models.Model,
     if it was written, else the label map as an image.
     """
     image = case_to_image(segmentation, properties, model.reader)
+    grid = None
+    if output.get('file') or output.get('single_labels_directory'):
+        grid = image_processing.nifti_grid(output.get('source'), image)
     if output.get('file'):
-        SimpleITK.WriteImage(image, output['file'], True)
+        image_processing.write_label_map(image, output['file'], grid)
     if output.get('organ_indices_directory'):
         model.organ_indices_to_json(output['organ_indices_directory'])
     if output.get('single_labels_directory'):
         if after is not None:
             wait([after])
-        write_single_labels(image, model.organ_indices, output['single_labels_directory'])
+        write_single_labels(image, model.organ_indices, output['single_labels_directory'], grid)
     statistics = output.get('statistics')
     if statistics:
         write_statistics(image, model, statistics['volume_csv'], images, statistics['intensity'])
@@ -224,6 +230,13 @@ def export_case(segmentation: np.ndarray, properties: dict, model: models.Model,
 
 
 # ------------------------------------------------------------------ the pipeline ------------------------------------
+def _has_compile_toolchain() -> bool:
+    """Triton builds a C extension and Inductor may also need a C++ compiler."""
+    cc = shutil.which(os.environ["CC"]) if os.environ.get("CC") else (shutil.which("gcc") or shutil.which("clang"))
+    cxx = shutil.which(os.environ.get("CXX") or "g++")
+    return bool(cc and cxx and os.path.isfile(os.path.join(sysconfig.get_path("include"), "Python.h")))
+
+
 class MoosePredictor:
     """
     The models of a call, loaded once; predict() takes any number of subjects, as often as needed. The networks are built
@@ -233,7 +246,8 @@ class MoosePredictor:
         with MoosePredictor(['clin_ct_organs', 'clin_ct_body_composition'], 'cuda') as moose:
             label_images = moose.predict(['ct_1.nii.gz', 'ct_2.nii.gz'])       # per image {model identifier: image}
 
-    torch.compile follows nnU-Net's 'auto' policy (on for calls with more than a few subjects) unless compile is set.
+    Automatic CUDA compilation follows nnU-Net's batch policy when build tools are present.
+    An explicit compile argument or nnUNet_compile setting takes precedence.
     """
 
     def __init__(self, model_identifiers: Union[str, models.Model, Sequence[Union[str, models.Model]]],
@@ -259,6 +273,9 @@ class MoosePredictor:
                 roi = self.models[model.roi['model']]
                 if (roi.reader, roi.orientation, roi.modality_full) != (model.reader, model.orientation, model.modality_full):
                     raise ValueError(f"{model} and the model of its roi, {roi}, must read the same images the same way")
+        if (self.device.type == "cuda" and compile in ("auto", None)
+                and "nnUNet_compile" not in os.environ and not _has_compile_toolchain()):
+            compile = False
         self._compile, self._output_manager = compile, output_manager
         self._predictors, self._predictors_lock = None, Lock()
 
@@ -412,7 +429,7 @@ class MoosePredictor:
                     try:
                         segmentation = results[index][identifier] = self.segment(model, case, len(subjects))
                         if segmentation is not None:
-                            output = outputs[index].get(identifier, {})
+                            output = dict(outputs[index].get(identifier, {}), source=subjects[index][model.modality_full])
                             directory = output.get('single_labels_directory')
                             waiting.acquire()
                             results[index][identifier] = writers.submit(

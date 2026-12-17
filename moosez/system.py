@@ -192,14 +192,16 @@ class OutputManager:
         self.console_update(" ")
         self.console_update(" MOOSE is maintained by LMU Munich.")
 
-    def display_docker_usage(self, docker_bind: str, example_model: str):
-        cache = os.path.join(docker_bind, "nnunet_trained_models")
+    def display_docker_usage(self, cache: str, example_model: str):
         message = Text()
         message.append("Model cache in this environment\n", style="bold")
         message.append(f"{cache}\n\n", style="orange3")
         message.append("Reuse these weights in Docker\n", style="bold")
-        message.append("Mount the host folder containing nnunet_trained_models at /usr/local/models. "
-                       "If you downloaded inside Docker, reuse the same host mount or volume.\n\n")
+        if os.path.basename(cache) == "nnunet_trained_models":
+            message.append("Mount the host folder containing nnunet_trained_models at /usr/local/models. ")
+        else:
+            message.append("Mount this cache directory at /usr/local/models/nnunet_trained_models. ")
+        message.append("If you downloaded inside Docker, reuse the same host mount or volume.\n\n")
         message.append(f"Select the model with -m {example_model}. ")
         message.append("See the CPU and NVIDIA Docker instructions in the installation guide.\n")
         message.append("https://github.com/ENHANCE-PET/MOOSE/blob/main/DOCKER.md", style="cyan")

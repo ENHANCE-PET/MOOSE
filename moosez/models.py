@@ -519,7 +519,8 @@ def with_roi_models(requested: Sequence[Model], output_manager: system.OutputMan
     by_identifier = {model.model_identifier: model for model in requested}
     for model in requested:
         while model.roi is not None:
-            model = by_identifier.get(model.roi['model']) or Model(model.roi['model'], output_manager)
+            roi_name = model.roi['model']
+            model = by_identifier.get(roi_name) or Model(roi_name, output_manager, base_directory=model.base_directory)
             by_identifier[model.model_identifier] = model
     return by_identifier
 

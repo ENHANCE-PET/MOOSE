@@ -9,7 +9,7 @@ Try the small chest CT included in the repository. The first run downloads
 the organ model (about 0.5 GB) and creates a mask and a label dictionary.
 
 **Used 3.2.2 before?** Four CT models could reverse left and right.
-Read :doc:`upgrading` and :ref:`model-cache` before running 4.0.0.
+Read :doc:`upgrading` and :ref:`model-cache` before running 4.0.1.
 
 .. _install-python:
 
@@ -37,7 +37,7 @@ Skip the first block if ``uv --version`` works.
    cd moose-demo
    uv venv --python 3.13
    source .venv/bin/activate
-   uv pip install moosez==4.0.0
+   uv pip install moosez==4.0.1
    curl -fL https://raw.githubusercontent.com/ENHANCE-PET/MOOSE/main/examples/ct/CT_CPTAC_SAR.nii.gz -o CT_CPTAC_SAR.nii.gz
    moosez -i CT_CPTAC_SAR.nii.gz -o results -m clin_ct_organs
 
@@ -55,20 +55,20 @@ If ``uv --version`` fails, run this command and reopen PowerShell.
    mkdir moose-demo
    cd moose-demo
    uv venv --python 3.13
-   uv pip install --python .venv\Scripts\python.exe moosez==4.0.0
+   uv pip install --python .venv\Scripts\python.exe moosez==4.0.1
    curl.exe -fL https://raw.githubusercontent.com/ENHANCE-PET/MOOSE/main/examples/ct/CT_CPTAC_SAR.nii.gz -o CT_CPTAC_SAR.nii.gz
    .\.venv\Scripts\moosez.exe -i CT_CPTAC_SAR.nii.gz -o results -m clin_ct_organs
 
 Other installation options
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-If you use pip, run ``python -m pip install moosez==4.0.0`` in a fresh
+If you use pip, run ``python -m pip install moosez==4.0.1`` in a fresh
 Python 3.11–3.14 environment, then use the last two lines for your system.
 
-Before processing five or more scans at once on an NVIDIA GPU under
-Linux without a C compiler, run ``export nnUNet_compile=false`` in the
-same terminal. This keeps GPU streaming enabled. The updated Docker
-image sets it automatically.
+On NVIDIA GPUs, 4.0.1 skips automatic compilation if the required compilers
+or Python headers are missing. GPU streaming stays enabled. Docker disables
+compilation by default. To bypass a broken compiler installation on Linux,
+run ``export nnUNet_compile=false`` before starting MOOSE.
 See the `compiler setup and batch FAQ <https://github.com/ENHANCE-PET/MOOSE/blob/main/FAQ.md#can-i-run-large-batches-on-an-nvidia-gpu>`_.
 
 .. _first-result:
@@ -109,13 +109,13 @@ multiple scans and Python examples.
 Run with Docker
 ---------------
 
-**Linux x86-64.** Use the 4.0.0 image on CPU or NVIDIA GPU.
+**Linux x86-64.** Use the 4.0.1 image on CPU or NVIDIA GPU.
 Pin the version for deployments and record the digest printed by Docker.
 
 .. code-block:: bash
 
-   docker pull lalithshiyam/moosez:4.0.0
-   docker run --rm lalithshiyam/moosez:4.0.0 -h
+   docker pull lalithshiyam/moosez:4.0.1
+   docker run --rm lalithshiyam/moosez:4.0.1 -h
 
 In an empty folder, use curl to download the example CT. For NVIDIA,
 install the NVIDIA Container Toolkit and add ``--gpus all`` immediately
@@ -129,7 +129,7 @@ after ``docker run --rm``. Check the :ref:`output files <first-result>`.
      -v "$PWD/input:/input:ro" \
      -v "$PWD/results:/output" \
      -v "$PWD/models:/usr/local/models" \
-     lalithshiyam/moosez:4.0.0 -i /input -o /output -m clin_ct_organs
+     lalithshiyam/moosez:4.0.1 -i /input -o /output -m clin_ct_organs
 
 **Building from source?** Choose CPU or NVIDIA GPU below. For Apple GPU acceleration, use
 :ref:`native Python on macOS <install-python>`.
@@ -199,7 +199,7 @@ Installation help
 
 * **pip cannot find nnunetv2.** Use Python 3.11–3.14 and check that
   your package index includes nnunetv2 2.9.0. Upgrade pip in a fresh
-  environment and run ``python -m pip install moosez==4.0.0``.
+  environment and run ``python -m pip install moosez==4.0.1``.
 * **The CLI does not recognize -i.** Check that ``moosez -h`` lists
   ``clin_ct_anatomy``. The published 3.2.2 release predates these examples.
 * **You need a specific CUDA build.** Install a compatible
@@ -255,8 +255,10 @@ variable in your shell profile or service configuration to reuse it across sessi
 For Docker, mount the parent folder at ``/usr/local/models`` on every run.
 The image sets ``MOOSE_MODELS_DIR`` to ``/usr/local/models/nnunet_trained_models``.
 
-**Prepare for offline use.** With the default Python cache or the layout shown
-above, prefetch the models you need. For a custom download root,
+**Prepare for offline use.** The ``-md`` command uses the same cache as inference,
+including a custom ``MOOSE_MODELS_DIR``. It also fetches required helper models.
+For example, ``clin_ct_body_composition`` uses ``clin_ct_fast_vertebrae`` to
+locate L3. For a separate export root,
 ``-md-out /path/to/cache`` writes under
 ``/path/to/cache/models/nnunet_trained_models``. Point ``MOOSE_MODELS_DIR``
 at that nested directory for inference.

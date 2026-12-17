@@ -11,7 +11,7 @@ that includes the trachea. For a PET/CT study, give these models the CT
 series. Use the command line for a single scan or a collection of studies.
 Use the Python API to work with images in memory.
 
-These pages describe MOOSE 4.0.0.
+These pages describe MOOSE 4.0.1.
 Existing users should review the :ref:`upgrade notes <upgrading>` for changes
 to lung laterality, DICOM label metadata and batch processing.
 
