@@ -1,8 +1,10 @@
-<a href="https://raw.githubusercontent.com/ENHANCE-PET/MOOSE/main/Images/MOOSE.mp4"><img src="Images/MOOSE-cover.jpg" width="100%" alt="DIGITX presents MOOSE. Anatomical segmentation for CT. Watch the 56-second film."></a>
+https://github.com/user-attachments/assets/8f615aa7-73dc-4ed9-81b1-3ad77547590b
+
+[▶ Play MOOSE · 0:56](https://github.com/user-attachments/assets/8f615aa7-73dc-4ed9-81b1-3ad77547590b) · [Download high-quality MP4](https://raw.githubusercontent.com/ENHANCE-PET/MOOSE/main/Images/MOOSE.mp4)
 
 **MOOSE turns 3D medical images into anatomical masks.** It runs on a **CPU**, an **NVIDIA GPU** (CUDA) or an **Apple silicon GPU** (MPS).
 
-[Install](#install-with-python) · [Docker](DOCKER.md) · [Coding agents](AGENTS.md) · [Models](MODELS.md) · [Film · 56 s](https://raw.githubusercontent.com/ENHANCE-PET/MOOSE/main/Images/MOOSE.mp4) · [Python API](USAGE.md#python-api) · [Upgrading](UPGRADING.md) · [Citations](#citations)
+[Install](#install-with-python) · [Docker](DOCKER.md) · [Coding agents](AGENTS.md) · [Models](MODELS.md) · [Python API](USAGE.md#python-api) · [Upgrading](UPGRADING.md) · [Citations](#citations)
 
 > [!IMPORTANT]
 > **Upgrading from 3.2.2?** Four CT models could reverse left and right. [Check affected models and integrations](UPGRADING.md) before reusing results. Keep matching weights. Install from `main` below or [pull the Docker preview](DOCKER.md#pull-the-preview-on-linux-x86-64).

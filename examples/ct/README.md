@@ -18,7 +18,7 @@ We converted the CT to NIfTI, reoriented it to RAS and took the zero-based crop 
 
 ## What each view shows
 
-The [56-second film](../../Images/MOOSE.mp4) opens with the MOOSE artwork and closes with the DIGITX wordmark. The anatomy sequence between them shows predictions from the full scan. The [first run](../../README.md#install-with-python) uses the smaller chest crop.
+The [56-second film](https://github.com/user-attachments/assets/8f615aa7-73dc-4ed9-81b1-3ad77547590b) opens with the MOOSE artwork and closes with the DIGITX wordmark. The anatomy sequence between them shows predictions from the full scan. The [first run](../../README.md#install-with-python) uses the smaller chest crop.
 
 - **First run.** `clin_ct_organs` on the 66-slice chest crop. The example overlay uses axial slice 38, counting from one in RAS order.
 - **Anatomical tour.** We combined predictions from `clin_ct_cardiac`, `clin_ct_muscles`, `clin_ct_organs`, `clin_ct_peripheral_bones`, `clin_ct_ribs`, `clin_ct_vertebrae`, `clin_ct_lungs` and `clin_ct_digestive`. The dental and face models (`clin_ct_dental` and `clin_ct_face`) used a head crop. We restored the results to the original CT grid before rendering.
