@@ -78,7 +78,7 @@ A label count is the number of possible outputs. For example, the rib model rese
   <img src="Images/body-composition-l3.webp" width="100%" alt="Subcutaneous fat, skeletal muscle and visceral fat separate at the third lumbar vertebra.">
 </picture>
 
-On [this CT](examples/ct/README.md), all three masks cover the same 25 slices at L3. We separated the tissues vertically for the animation. [See the full tour](README.md#whole-body-ct-in-3d).
+On [this CT](examples/ct/README.md), all three masks cover the same 25 slices at L3. We separated the tissues vertically for the animation. [Watch the film](https://raw.githubusercontent.com/ENHANCE-PET/MOOSE/main/Images/MOOSE.mp4).
 
 </details>
 

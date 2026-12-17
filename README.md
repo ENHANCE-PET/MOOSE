@@ -1,8 +1,8 @@
-<a href="Images/MOOSE.mp4"><img src="Images/MOOSE-cover.jpg" width="100%" alt="DIGITX presents MOOSE. Anatomical segmentation for CT. Watch the 56-second film."></a>
+<a href="https://raw.githubusercontent.com/ENHANCE-PET/MOOSE/main/Images/MOOSE.mp4"><img src="Images/MOOSE-cover.jpg" width="100%" alt="DIGITX presents MOOSE. Anatomical segmentation for CT. Watch the 56-second film."></a>
 
 **MOOSE turns 3D medical images into anatomical masks.** It runs on a **CPU**, an **NVIDIA GPU** (CUDA) or an **Apple silicon GPU** (MPS).
 
-[Install](#install-with-python) · [Docker](DOCKER.md) · [Coding agents](AGENTS.md) · [Models](MODELS.md) · [3D tour](#whole-body-ct-in-3d) · [Python API](USAGE.md#python-api) · [Upgrading](UPGRADING.md) · [Citations](#citations)
+[Install](#install-with-python) · [Docker](DOCKER.md) · [Coding agents](AGENTS.md) · [Models](MODELS.md) · [Film · 56 s](https://raw.githubusercontent.com/ENHANCE-PET/MOOSE/main/Images/MOOSE.mp4) · [Python API](USAGE.md#python-api) · [Upgrading](UPGRADING.md) · [Citations](#citations)
 
 > [!IMPORTANT]
 > **Upgrading from 3.2.2?** Four CT models could reverse left and right. [Check affected models and integrations](UPGRADING.md) before reusing results. Keep matching weights. Install from `main` below or [pull the Docker preview](DOCKER.md#pull-the-preview-on-linux-x86-64).
@@ -51,22 +51,12 @@ Look up the label IDs in `results/clin_CT_organs_organ_indices.json`. The `accel
 
 [Run your own scans](USAGE.md) · [Choose a model](MODELS.md) · [Troubleshooting](FAQ.md)
 
-## Whole-body CT in 3D
-
-**One CT, from head to toe.** Follow the spine from C1 to L5 and watch 12 pairs of ribs open around the heart. The sample chest CT comes from this scan. The film moves predicted surfaces apart to show individual structures. Saved masks stay on the original CT grid.
-
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="Images/anatomy-poster.png">
-  <img src="Images/anatomy.webp" width="100%" alt="A 3D tour of one CT highlights lung lobes, spinal regions, ribs, heart chambers, vessels and abdominal organs. At L3, the view separates subcutaneous fat, skeletal muscle and visceral fat before moving to the legs.">
-</picture>
-
-[**Full film** · 56 seconds, 48 fps](Images/MOOSE.mp4) · [Body composition at L3](MODELS.md#body-composition-at-l3) · [Aligned views](Images/anatomy.png) · [Scan credits and rendering notes](examples/ct/README.md)
-
 ## Explore MOOSE
 
 | I want to… | Start here |
 | --- | --- |
 | See what MOOSE can segment | [22 CT models, FDG PET and MRI](MODELS.md) · [Label IDs](MODEL_LABELS.md) |
+| Inspect the CT from the film | [Aligned views](Images/anatomy.png) · [Body composition at L3](MODELS.md#body-composition-at-l3) · [Scan credits and rendering notes](examples/ct/README.md) |
 | Work with my own data | [NIfTI and DICOM](USAGE.md) · [Python API](USAGE.md#python-api) |
 | Deploy or upgrade | [Docker](DOCKER.md) · [Reuse weights](UPGRADING.md#reuse-model-weights) · [Integration checklist](UPGRADING.md#integration-checklist) |
 | Get the training data | [ENHANCE.PET 1.6k download guide](RESEARCH.md#enhancepet-16k-training-data) |
