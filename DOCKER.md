@@ -2,7 +2,7 @@
 
 ## Pull MOOSE 4.0.0 on Linux x86-64
 
-Use the [versioned Docker Hub image](https://hub.docker.com/r/lalithshiyam/moosez/tags?name=4.0.0) on CPU or NVIDIA GPU. Pin `4.0.0` for repeatable deployments. The `latest` tag is promoted separately and may still point to an older version. [Review the upgrade checklist](UPGRADING.md) before replacing 3.2.2 or the early streaming preview.
+Use the [versioned Docker Hub image](https://hub.docker.com/r/lalithshiyam/moosez/tags?name=4.0.0) on CPU or NVIDIA GPU. Use `latest` to follow the [validated stable image](.github/workflows/promote-docker.yml). Pin `4.0.0` or its digest for repeatable deployments. [Review the upgrade checklist](UPGRADING.md) before replacing 3.2.2 or the early streaming preview.
 
 ```sh
 docker pull lalithshiyam/moosez:4.0.0
@@ -27,6 +27,19 @@ docker run --rm \
 ```
 
 [Check the output files](README.md#check-your-first-result). Reuse the `models` folder across runs. For your own data, replace the input mount and choose a fresh output folder. [Review the integration checklist](UPGRADING.md#integration-checklist) before switching an existing service.
+
+### Add the 127-label anatomy model to an existing cache
+
+MOOSE 4.0.0 supports `clin_ct_anatomy`. Its weights download on first use. To prepare an offline service, run this once with internet access and a writable cache. Replace `$PWD/models` with the same host directory or named volume your service already mounts.
+
+```sh
+docker run --rm -v "$PWD/models:/usr/local/models" \
+  lalithshiyam/moosez:4.0.0 -md clin_ct_anatomy
+```
+
+Keep the mount at `/usr/local/models`. Inside the container, `MOOSE_MODELS_DIR` defaults to `/usr/local/models/nnunet_trained_models`. The new weights go in `Dataset302_Enhance-PET-1_6k_CT` alongside your existing models. You can mount the cache read-only after downloading all required weights.
+
+Use `-m clin_ct_anatomy` in a separate evaluation job while this model is being tested. The corrected `clin_ct_lungs` model reuses matching lung weights and works independently.
 
 ## Build from source
 
