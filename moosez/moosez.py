@@ -216,30 +216,22 @@ def main():
         output_manager.console_update(f'\n{constants.ANSI_VIOLET} {emoji.emojize(":package:")} INITIATING MODEL(S) DOWNLOAD: {constants.ANSI_RESET}\n')
         output_manager.console_update("")
 
-        # Check whether user provided a custom path
-        using_default_path = args.model_download_directory is None
-        custom_root = os.path.abspath(args.model_download_directory or system.MODELS_DIRECTORY_PATH)
+        # The configured cache contains Dataset folders directly. Only -md-out
+        # names an export root, which keeps the existing portable directory layout.
+        model_output_path = os.path.abspath(system.MODELS_DIRECTORY_PATH)
+        if args.model_download_directory is not None:
+            model_output_path = os.path.abspath(args.model_download_directory)
+            if not (os.path.basename(model_output_path) == "nnunet_trained_models"
+                    and os.path.basename(os.path.dirname(model_output_path)) == "models"):
+                model_output_path = os.path.join(model_output_path, "models", "nnunet_trained_models")
 
-        # Avoid double nesting if already models/nnunet_trained_models
-        if os.path.basename(custom_root) == "nnunet_trained_models" and os.path.basename(os.path.dirname(custom_root)) == "models":
-            model_output_path = custom_root
-        else:
-            model_output_path = os.path.join(custom_root, "models", "nnunet_trained_models")
-
-        if using_default_path:
-            output_manager.console_update(f' {emoji.emojize(":warning:")} No model output path specified. Using default: {constants.ANSI_ORANGE} {model_output_path}{constants.ANSI_RESET}')
-
-        for model_name in args.model_download:
+        requested = []
+        for model_name in dict.fromkeys(args.model_download):
             if not models.Model.model_identifier_valid(model_name, output_manager):
-                output_manager.console_update(f"{constants.ANSI_RED} ✖ Invalid model: {model_name}{constants.ANSI_RESET}")
-                continue
-            models.Model(model_name, output_manager, base_directory=model_output_path)
-
-        # Docker bind hint
-        docker_bind = os.path.abspath(os.path.join(model_output_path, ".."))  # parent of nnunet_trained_models
-        example_model = args.model_download[0]
-        output_manager.console_update("")
-        output_manager.display_docker_usage(docker_bind, example_model)
+                parser.error(f"Invalid model: {model_name}")
+            requested.append(models.Model(model_name, output_manager, base_directory=model_output_path))
+        models.with_roi_models(requested, output_manager)
+        output_manager.display_docker_usage(model_output_path, args.model_download[0])
         return
 
     # ----------------------------------

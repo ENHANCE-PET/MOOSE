@@ -48,6 +48,6 @@ All 25 model names from 3.2.2 keep their download locations and dataset folder n
    $env:MOOSE_MODELS_DIR = "$HOME\models\nnunet_trained_models"
    ```
 
-For the examples above, Python reads `…/models/nnunet_trained_models` and Docker mounts its parent `…/models` at `/usr/local/models`. You can prefetch a model with `moosez -md clin_ct_organs` using the default cache or the layout shown here. [More cache and offline examples](docs/installation.rst).
+For the examples above, Python reads `…/models/nnunet_trained_models` and Docker mounts its parent `…/models` at `/usr/local/models`. You can prefetch a model with `moosez -md clin_ct_organs` in the configured cache. The download includes any models needed to locate a region of interest. [More cache and offline examples](docs/installation.rst).
 
 [Back to the README](README.md)

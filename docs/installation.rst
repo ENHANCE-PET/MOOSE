@@ -255,8 +255,10 @@ variable in your shell profile or service configuration to reuse it across sessi
 For Docker, mount the parent folder at ``/usr/local/models`` on every run.
 The image sets ``MOOSE_MODELS_DIR`` to ``/usr/local/models/nnunet_trained_models``.
 
-**Prepare for offline use.** With the default Python cache or the layout shown
-above, prefetch the models you need. For a custom download root,
+**Prepare for offline use.** The ``-md`` command uses the same cache as inference,
+including a custom ``MOOSE_MODELS_DIR``. It also fetches required helper models.
+For example, ``clin_ct_body_composition`` uses ``clin_ct_fast_vertebrae`` to
+locate L3. For a separate export root,
 ``-md-out /path/to/cache`` writes under
 ``/path/to/cache/models/nnunet_trained_models``. Point ``MOOSE_MODELS_DIR``
 at that nested directory for inference.

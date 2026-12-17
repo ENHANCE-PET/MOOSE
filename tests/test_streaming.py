@@ -899,3 +899,33 @@ def test_compile_respects_overrides(tiny_model, monkeypatch, tmp_path):
     monkeypatch.setattr("sysconfig.get_path", lambda name: str(tmp_path))
     monkeypatch.setattr("shutil.which", lambda cmd: cmd if cmd.startswith("custom-") else None)
     assert streaming.MoosePredictor(tiny_model, "cuda")._compile == "auto"
+
+
+@pytest.mark.parametrize("layout", ["custom-cache", "docker", "download-root", "nested-download-root"])
+def test_prefetch_uses_inference_cache_and_includes_roi(tmp_path, monkeypatch, layout):
+    from moosez import moosez as cli
+
+    cache = tmp_path / "weights"
+    args = ["moosez", "-md", "clin_ct_body_composition", "-v-off"]
+    if layout == "docker":
+        cache = tmp_path / "models" / "nnunet_trained_models"
+    monkeypatch.setattr(system, "MODELS_DIRECTORY_PATH", str(cache))
+    if layout.endswith("download-root"):
+        cache = tmp_path / "export" / "models" / "nnunet_trained_models"
+        args.extend(["-md-out", str(cache if layout.startswith("nested") else tmp_path / "export")])
+
+    loaded, displayed = [], []
+
+    def record_model(self, model_identifier, output_manager, base_directory=None):
+        self.base_directory = base_directory or system.MODELS_DIRECTORY_PATH
+        self.model_identifier = model_identifier
+        self.roi = models.MODEL_METADATA[model_identifier].get(constants.KEY_ROI)
+        loaded.append((model_identifier, Path(self.base_directory)))
+
+    monkeypatch.setattr(models.Model, "__init__", record_model)
+    monkeypatch.setattr(system.OutputManager, "display_docker_usage",
+                        lambda self, path, model: displayed.append(Path(path)))
+    monkeypatch.setattr(sys, "argv", args)
+    cli.main()
+    assert loaded == [("clin_ct_body_composition", cache), ("clin_ct_fast_vertebrae", cache)]
+    assert displayed == [cache]
