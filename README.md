@@ -11,29 +11,27 @@ https://github.com/user-attachments/assets/8f615aa7-73dc-4ed9-81b1-3ad77547590b
 
 ## Install with Python
 
-Use **Python 3.11–3.14**. We recommend Python 3.13. In a fresh virtual environment, install [MOOSE from PyPI](https://pypi.org/project/moosez/4.0.0/).
+Start with one chest CT. [uv](https://docs.astral.sh/uv/getting-started/installation/) gets Python 3.13 and creates a separate environment for MOOSE. It installs [MOOSE 4.0.0 from PyPI](https://pypi.org/project/moosez/4.0.0/) with nnU-Net 2.9.0. **You can run the example on CPU or GPU.** MOOSE checks for NVIDIA CUDA, Apple silicon MPS and CPU in that order.
 
-```sh
-python -m pip install moosez==4.0.0
-```
-
-This installs nnU-Net 2.9.0 automatically. Prefer a container? [Run with Docker](https://github.com/ENHANCE-PET/MOOSE/blob/main/DOCKER.md).
-
-**Running 5 or more scans at once on an NVIDIA GPU?** If you installed with pip on Linux and your machine lacks a C compiler, run `export nnUNet_compile=false` in the same terminal before starting MOOSE. GPU streaming stays on. The updated Docker image already sets this. [GPU batch FAQ](https://github.com/ENHANCE-PET/MOOSE/blob/main/FAQ.md#can-i-run-large-batches-on-an-nvidia-gpu)
-
-**First time here?** Copy the block for your system into a terminal. It creates a new folder, installs MOOSE and downloads a sample chest CT with curl. The first prediction downloads the organ model (about 0.5 GB). MOOSE checks for NVIDIA CUDA, Apple MPS and CPU in that order. [Check your device](https://github.com/ENHANCE-PET/MOOSE/blob/main/FAQ.md#how-do-i-check-which-device-moose-used).
-
-If your default Python is 3.15, use `python3.13 -m venv .venv` or `py -3.13 -m venv .venv` on Windows with Python 3.13 installed. [Why this matters](https://github.com/ENHANCE-PET/MOOSE/blob/main/FAQ.md#why-does-python-gdcm-fail-to-build).
+Use a terminal in a writable folder. Keep internet access on for the first run. Python packages can take several GB, and the first prediction downloads about 0.5 GB of model weights. [Prefer Docker?](https://github.com/ENHANCE-PET/MOOSE/blob/main/DOCKER.md)
 
 ### macOS and Linux
 
+**1. Install uv.** Skip this step if `uv --version` already works.
+
 ```sh
-mkdir MOOSE
-cd MOOSE
-python3 -m venv .venv
+curl -LsSf https://astral.sh/uv/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+**2. Install MOOSE and run the example.** Start in a folder that doesn’t already contain `moose-demo`.
+
+```sh
+mkdir moose-demo
+cd moose-demo
+uv venv --python 3.13
 source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install moosez==4.0.0
+uv pip install moosez==4.0.0
 curl -fL https://raw.githubusercontent.com/ENHANCE-PET/MOOSE/main/examples/ct/CT_CPTAC_SAR.nii.gz -o CT_CPTAC_SAR.nii.gz
 moosez -i CT_CPTAC_SAR.nii.gz -o results -m clin_ct_organs
 ```
@@ -41,15 +39,84 @@ moosez -i CT_CPTAC_SAR.nii.gz -o results -m clin_ct_organs
 <details>
 <summary><strong>Windows PowerShell</strong></summary>
 
+If `uv --version` fails, install uv with WinGet and reopen PowerShell.
+
 ```powershell
-mkdir MOOSE
-cd MOOSE
-py -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --upgrade pip
-.\.venv\Scripts\python.exe -m pip install moosez==4.0.0
+winget install --id=astral-sh.uv -e
+```
+
+Start in a folder that doesn’t already contain `moose-demo`. You can run the example without changing your PowerShell execution policy.
+
+```powershell
+mkdir moose-demo
+cd moose-demo
+uv venv --python 3.13
+uv pip install --python .venv\Scripts\python.exe moosez==4.0.0
 curl.exe -fL https://raw.githubusercontent.com/ENHANCE-PET/MOOSE/main/examples/ct/CT_CPTAC_SAR.nii.gz -o CT_CPTAC_SAR.nii.gz
 .\.venv\Scripts\moosez.exe -i CT_CPTAC_SAR.nii.gz -o results -m clin_ct_organs
 ```
+
+</details>
+
+<details>
+<summary><strong>Already use pip? Install without uv</strong></summary>
+
+Use Python 3.11–3.14. We recommend Python 3.13. In a fresh virtual environment, run `python -m pip install moosez==4.0.0`. To create the environment from scratch, choose the block for your system.
+
+**macOS and Linux**
+
+```sh
+mkdir moose-demo
+cd moose-demo
+python3.13 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install moosez==4.0.0
+```
+
+**Windows PowerShell**
+
+```powershell
+mkdir moose-demo
+cd moose-demo
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install moosez==4.0.0
+```
+
+Run the last two lines of the example for your system to download and segment the CT. [Help with Python 3.15](https://github.com/ENHANCE-PET/MOOSE/blob/main/FAQ.md#why-does-python-gdcm-fail-to-build)
+
+</details>
+
+**Before a larger NVIDIA run on Linux** · For five or more scans in one command, nnU-Net may try to compile GPU code. If you installed with uv or pip and don’t have a C compiler, run `export nnUNet_compile=false` in the same terminal first. GPU streaming stays on. The updated Docker image already sets this.
+
+<details>
+<summary><strong>Optional compiler setup for Linux GPU batches</strong></summary>
+
+Skip this for the sample CT, CPU runs, Apple silicon and the updated Docker image. To let nnU-Net compile code for larger CUDA batches, install the system tools once. These commands require administrator access.
+
+**Ubuntu or Debian**
+
+```sh
+sudo apt-get update
+sudo apt-get install build-essential
+```
+
+**Fedora**
+
+```sh
+sudo dnf install gcc gcc-c++ glibc-devel
+```
+
+Check the tools in the same environment that runs MOOSE. If you previously disabled compilation, `unset` restores nnU-Net’s automatic behavior.
+
+```sh
+gcc --version
+g++ --version
+unset nnUNet_compile
+```
+
+No administrator access? Use `export nnUNet_compile=false` before starting MOOSE. [GPU batch troubleshooting](https://github.com/ENHANCE-PET/MOOSE/blob/main/FAQ.md#can-i-run-large-batches-on-an-nvidia-gpu)
 
 </details>
 
@@ -60,6 +127,8 @@ curl.exe -fL https://raw.githubusercontent.com/ENHANCE-PET/MOOSE/main/examples/c
 When you see **All predictions done!**, open `CT_CPTAC_SAR.nii.gz` in a NIfTI viewer. Load `results/*segmentation*.nii.gz` as an overlay. The gold spot between the lungs is the predicted trachea.
 
 ![One axial slice from the sample CT with the MOOSE organ mask. Four lung lobes are visible in this slice. Label 19 marks the trachea.](https://raw.githubusercontent.com/ENHANCE-PET/MOOSE/main/Images/label-guide.svg)
+
+To run MOOSE again, open `moose-demo` in a terminal and run `source .venv/bin/activate` on macOS or Linux. In PowerShell, keep using `.\.venv\Scripts\moosez.exe`.
 
 Look up the label IDs in `results/clin_CT_organs_organ_indices.json`. The `accelerator` field in `results/MOOSE_information.json` tells you which device ran the model.
 

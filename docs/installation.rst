@@ -16,53 +16,67 @@ Read :doc:`upgrading` and :ref:`model-cache` before running 4.0.0.
 Install with Python
 -------------------
 
-Use `Python 3.11–3.14 <https://www.python.org/downloads/>`_, curl and internet access.
-If your default Python is 3.15, install Python 3.13 and use
-``python3.13 -m venv .venv`` or ``py -3.13 -m venv .venv`` on Windows
-to create the environment. The Linux build of python-gdcm can fail on 3.15.
-If you prefer Docker, :ref:`skip to the container instructions <install-docker>`.
-
-Pip installs nnU-Net 2.9.0 automatically. For five or more scans in one
-NVIDIA GPU run on Linux without a C compiler, set
-``export nnUNet_compile=false`` in the same terminal before running MOOSE.
-This keeps GPU streaming enabled. The updated Docker image sets it for you.
-
-Run the block for your system in a terminal. It creates a new folder and
-a virtual environment, installs MOOSE from PyPI and downloads a sample CT.
+Use uv to get Python 3.13, create a virtual environment and install MOOSE
+with nnU-Net 2.9.0 from PyPI. The first run needs internet access and
+several GB of storage. Start in a writable folder.
+For Docker, :ref:`skip to the container instructions <install-docker>`.
 
 macOS and Linux
 ~~~~~~~~~~~~~~~
 
+Skip the first block if ``uv --version`` works.
+
 .. code-block:: bash
 
-   mkdir MOOSE
-   cd MOOSE
-   python3 -m venv .venv
+   curl -LsSf https://astral.sh/uv/install.sh | sh
+   export PATH="$HOME/.local/bin:$PATH"
+
+.. code-block:: bash
+
+   mkdir moose-demo
+   cd moose-demo
+   uv venv --python 3.13
    source .venv/bin/activate
-   python -m pip install --upgrade pip
-   python -m pip install moosez==4.0.0
+   uv pip install moosez==4.0.0
    curl -fL https://raw.githubusercontent.com/ENHANCE-PET/MOOSE/main/examples/ct/CT_CPTAC_SAR.nii.gz -o CT_CPTAC_SAR.nii.gz
    moosez -i CT_CPTAC_SAR.nii.gz -o results -m clin_ct_organs
 
 Windows PowerShell
 ~~~~~~~~~~~~~~~~~~
 
+If ``uv --version`` fails, run this command and reopen PowerShell.
+
 .. code-block:: powershell
 
-   mkdir MOOSE
-   cd MOOSE
-   py -m venv .venv
-   .\.venv\Scripts\python.exe -m pip install --upgrade pip
-   .\.venv\Scripts\python.exe -m pip install moosez==4.0.0
+   winget install --id=astral-sh.uv -e
+
+.. code-block:: powershell
+
+   mkdir moose-demo
+   cd moose-demo
+   uv venv --python 3.13
+   uv pip install --python .venv\Scripts\python.exe moosez==4.0.0
    curl.exe -fL https://raw.githubusercontent.com/ENHANCE-PET/MOOSE/main/examples/ct/CT_CPTAC_SAR.nii.gz -o CT_CPTAC_SAR.nii.gz
    .\.venv\Scripts\moosez.exe -i CT_CPTAC_SAR.nii.gz -o results -m clin_ct_organs
+
+Other installation options
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+If you use pip, run ``python -m pip install moosez==4.0.0`` in a fresh
+Python 3.11–3.14 environment, then use the last two lines for your system.
+
+Before processing five or more scans at once on an NVIDIA GPU under
+Linux without a C compiler, run ``export nnUNet_compile=false`` in the
+same terminal. This keeps GPU streaming enabled. The updated Docker
+image sets it automatically.
+See the `compiler setup and batch FAQ <https://github.com/ENHANCE-PET/MOOSE/blob/main/FAQ.md#can-i-run-large-batches-on-an-nvidia-gpu>`_.
 
 .. _first-result:
 
 Check your first result
 -----------------------
 
-Look for **All predictions done!** and the following files inside ``MOOSE``.
+Look for **All predictions done!** and the following files inside ``moose-demo``.
 You will also see log files.
 
 .. code-block:: text
@@ -78,7 +92,7 @@ The sample covers only the chest, so only some labels will be present.
 The ``accelerator`` field in ``MOOSE_information.json`` reports ``cpu``,
 ``cuda`` (NVIDIA GPU) or ``mps`` (Apple GPU).
 
-To try your own CT, put ``chest.nii.gz`` in the ``MOOSE`` folder and run
+To try your own CT, put ``chest.nii.gz`` in the ``moose-demo`` folder and run
 the following command there. In a new macOS or Linux terminal, activate
 the environment again with ``source .venv/bin/activate``. In PowerShell,
 use ``.\.venv\Scripts\moosez.exe`` in place of ``moosez``.
