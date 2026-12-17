@@ -38,7 +38,7 @@ Install alongside the old build
 3. Before prediction, point ``MOOSE_MODELS_DIR`` at the folder containing
    the ``Dataset…`` folders. For Docker, mount its parent at ``/usr/local/models``.
    See the `cache examples <https://github.com/ENHANCE-PET/MOOSE/blob/main/UPGRADING.md#reuse-model-weights>`_.
-4. Record the versions with ``python -m pip show moosez nnunetv2`` or save the
+4. Record the versions with ``uv pip show moosez nnunetv2`` or ``python -m pip show moosez nnunetv2`` or save the
    Docker image digest. Run the old and new builds in separate output directories.
 
 Label dictionaries and DICOM SEG

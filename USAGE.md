@@ -1,6 +1,6 @@
 # Run your own scans
 
-Stay in the `MOOSE` folder. In a new macOS or Linux terminal, activate the environment again with `source .venv/bin/activate`. In PowerShell, use `.\.venv\Scripts\moosez.exe` in place of `moosez`.
+Start in the `moose-demo` folder from the README. In a new macOS or Linux terminal, activate the environment again with `source .venv/bin/activate`. In PowerShell, use `.\.venv\Scripts\moosez.exe` in place of `moosez`.
 
 **One chest CT.** Replace `chest.nii.gz` with the path to your scan. This example segments the lung lobes.
 

@@ -4,21 +4,29 @@ These answers cover MOOSE 4.0.0. Start with the [first run](README.md#install-wi
 
 ## What do I need to try MOOSE for the first time?
 
-The [Python example](README.md#install-with-python) runs on **CPU and GPU**. Use Python 3.11–3.14 and internet access. Check `python3 --version` (Windows PowerShell uses `py --version`). The example downloads the CT with curl and the model on first use.
-
-If the MOOSE folder already exists, choose another name for the new folder in both the `mkdir` and `cd` lines. If Python cannot create a virtual environment on Debian or Ubuntu, install the `python3-venv` package for your Python version.
+The [quick start](README.md#install-with-python) uses uv to install Python 3.13, MOOSE and nnU-Net 2.9.0. Start in a writable folder with internet access and several GB of free space. You need curl for the sample scan. On Windows, use PowerShell and WinGet. If `moose-demo` already exists, choose another name in both the `mkdir` and `cd` lines.
 
 ## Can I run large batches on an NVIDIA GPU?
 
 Yes. With MOOSE 4.0.0, nnU-Net 2.9.0 can try to compile GPU code when a single call processes **five or more scans**. On a Linux machine without a C compiler, this can stop the run with `Failed to find C compiler`, even if the single-scan example worked.
 
-**Installed with pip?** If your Linux GPU host lacks a compiler or you’re unsure, run this in the terminal you’ll use for the batch.
+**Installed with uv or pip?** If your Linux GPU host lacks a compiler or you’re unsure, run this in the terminal you’ll use for the batch.
 
 ```sh
 export nnUNet_compile=false
 ```
 
 Then run your usual `moosez` command. This skips optional compilation. GPU streaming stays on. The setting lasts for this terminal session. For an automated job, set it in the job environment before starting MOOSE. CPU and Apple silicon users can skip this step.
+
+**Want to use compilation?** [Install GCC and G++](README.md#install-with-python) on the machine that runs MOOSE. On Ubuntu and Debian use `sudo apt-get update` then `sudo apt-get install build-essential`. On Fedora use `sudo dnf install gcc gcc-c++ glibc-devel`. Run `gcc --version` and `g++ --version` to check the installation. Run `unset nnUNet_compile` to return to automatic compilation.
+
+If the error mentions `Python.h`, check the active interpreter.
+
+```sh
+python -c "import pathlib, sysconfig; print((pathlib.Path(sysconfig.get_path('include')) / 'Python.h').is_file())"
+```
+
+A uv-managed Python normally includes these headers. If the check prints `False` for the system Python, install its matching development package (`python3-dev` on Ubuntu/Debian or `python3-devel` on Fedora for the default system version). For a different Python version, use its matching headers or create a fresh environment with `uv venv --python 3.13`.
 
 **Using Docker?** [Pull the updated 4.0.0 image](DOCKER.md) and recreate the container. It already includes the setting. If you have to keep the original image, add `-e nnUNet_compile=false` before the image name in `docker run`.
 
@@ -42,11 +50,11 @@ In PowerShell, replace `python` with `.\.venv\Scripts\python.exe`.
 
 ## How do I run MOOSE again tomorrow?
 
-Open a terminal in the `MOOSE` folder. On macOS or Linux, run `source .venv/bin/activate` and then `moosez -h`. In PowerShell, run `.\.venv\Scripts\moosez.exe -h`. With Docker, reuse the image and the same model mount. You can now [run your own scan](USAGE.md#run-your-own-scans).
+Open a terminal in the `moose-demo` folder. On macOS or Linux, run `source .venv/bin/activate` and then `moosez -h`. In PowerShell, run `.\.venv\Scripts\moosez.exe -h`. With Docker, reuse the image and the same model mount. You can now [run your own scan](USAGE.md#run-your-own-scans).
 
 ## Which build am I running?
 
-Run `python -m pip show moosez nnunetv2` in the environment you use for prediction. MOOSE 4.0.0 uses nnU-Net 2.9.0. If you installed the preview from GitHub, create a fresh environment for 4.0.0. The preview dependency may already report 2.9.0.
+Run `uv pip show moosez nnunetv2` or `python -m pip show moosez nnunetv2` in the environment you use for prediction. MOOSE 4.0.0 uses nnU-Net 2.9.0. If you installed the preview from GitHub, create a fresh environment for 4.0.0. The preview dependency may already report 2.9.0.
 
 For Docker, record the [image digest](DOCKER.md#run-with-docker).
 
