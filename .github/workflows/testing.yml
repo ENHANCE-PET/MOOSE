@@ -57,7 +57,8 @@ jobs:
         docker run --rm --network none -v "$RUNNER_TEMP/moose-models:/usr/local/models:ro" \
           --entrypoint python moosez:source -c '
         from moosez.models import Model
-        from moosez.system import OutputManager
+        from moosez.system import MODELS_DIRECTORY_PATH, OutputManager
+        assert MODELS_DIRECTORY_PATH == "/usr/local/models/nnunet_trained_models"
         model = Model("clin_ct_anatomy", OutputManager(False, False))
         assert model.folds == ("all",)
         assert len(model.organ_indices) == 127
