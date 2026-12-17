@@ -168,14 +168,15 @@ def label_slab(segmentation: np.ndarray, labels: Sequence[int], largest_componen
 
 
 # ------------------------------------------------------------------ outputs -----------------------------------------
-def write_single_labels(label_image: SimpleITK.Image, organ_indices: Dict[int, str], output_directory: str) -> None:
+def write_single_labels(label_image: SimpleITK.Image, organ_indices: Dict[int, str], output_directory: str,
+                        grid=None) -> None:
     """One binary file per label present (moosez -sl), written by threads from the label map in memory."""
     os.makedirs(output_directory, exist_ok=True)
     present = [label for label in image_processing.label_voxel_counts(label_image) if label in organ_indices]
 
     def write(label: int):
-        SimpleITK.WriteImage(SimpleITK.BinaryThreshold(label_image, label, label, 1, 0),
-                             os.path.join(output_directory, f"{organ_indices[label]}.nii.gz"))
+        mask = SimpleITK.BinaryThreshold(label_image, label, label, 1, 0)
+        image_processing.write_label_map(mask, os.path.join(output_directory, f"{organ_indices[label]}.nii.gz"), grid)
 
     with ThreadPoolExecutor(SINGLE_LABEL_THREADS) as executor:
         list(executor.map(write, present))
@@ -209,14 +210,17 @@ def export_case(segmentation: np.ndarray, properties: dict, model: models.Model,
     if it was written, else the label map as an image.
     """
     image = case_to_image(segmentation, properties, model.reader)
+    grid = None
+    if output.get('file') or output.get('single_labels_directory'):
+        grid = image_processing.nifti_grid(output.get('source'), image)
     if output.get('file'):
-        SimpleITK.WriteImage(image, output['file'], True)
+        image_processing.write_label_map(image, output['file'], grid)
     if output.get('organ_indices_directory'):
         model.organ_indices_to_json(output['organ_indices_directory'])
     if output.get('single_labels_directory'):
         if after is not None:
             wait([after])
-        write_single_labels(image, model.organ_indices, output['single_labels_directory'])
+        write_single_labels(image, model.organ_indices, output['single_labels_directory'], grid)
     statistics = output.get('statistics')
     if statistics:
         write_statistics(image, model, statistics['volume_csv'], images, statistics['intensity'])
@@ -412,7 +416,7 @@ class MoosePredictor:
                     try:
                         segmentation = results[index][identifier] = self.segment(model, case, len(subjects))
                         if segmentation is not None:
-                            output = outputs[index].get(identifier, {})
+                            output = dict(outputs[index].get(identifier, {}), source=subjects[index][model.modality_full])
                             directory = output.get('single_labels_directory')
                             waiting.acquire()
                             results[index][identifier] = writers.submit(

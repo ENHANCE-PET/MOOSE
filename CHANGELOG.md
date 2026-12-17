@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Preserve the original NIfTI spatial transforms for multilabel and individual masks when the input coordinates match the restored mask grid. This avoids small header shifts on nearly orthogonal grids. Mask voxels are unchanged. CT intensity scaling, free text and extensions are excluded.
+
 ## 4.0.0 — 17 December 2026
 
 ### Upgrade notice for 3.2.2 users
