@@ -1,4 +1,4 @@
-# Chest CT for the MOOSE walkthrough
+# MOOSE sample CT and 3D film
 
 [CT_CPTAC_SAR.nii.gz](CT_CPTAC_SAR.nii.gz) is a 66-slice chest crop from the same public CT used in the whole-body animation. It contains image intensities only. MOOSE generates the masks when you run [the example](../../README.md#install-with-python).
 
@@ -17,6 +17,8 @@ We obtained the CT through the [NCI Imaging Data Commons](https://portal.imaging
 We converted the CT to NIfTI, reoriented it to RAS and took the zero-based crop `[67:451, 93:477, 695:827]`. We averaged each 2 × 2 × 2 block, rounded to the nearest integer and centered each output voxel on its block. The resulting grid is 192 × 192 × 66 at 1.953125 × 1.953125 × 4 mm. The new NIfTI header includes the spatial transform and no DICOM metadata.
 
 ## What each view shows
+
+The [56-second film](https://github.com/user-attachments/assets/8f615aa7-73dc-4ed9-81b1-3ad77547590b) opens with the MOOSE artwork and closes with the DIGITX wordmark. The anatomy sequence between them shows predictions from the full scan. The [first run](../../README.md#install-with-python) uses the smaller chest crop.
 
 - **First run.** `clin_ct_organs` on the 66-slice chest crop. The example overlay uses axial slice 38, counting from one in RAS order.
 - **Anatomical tour.** We combined predictions from `clin_ct_cardiac`, `clin_ct_muscles`, `clin_ct_organs`, `clin_ct_peripheral_bones`, `clin_ct_ribs`, `clin_ct_vertebrae`, `clin_ct_lungs` and `clin_ct_digestive`. The dental and face models (`clin_ct_dental` and `clin_ct_face`) used a head crop. We restored the results to the original CT grid before rendering.
