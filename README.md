@@ -45,7 +45,7 @@ curl.exe -fL https://raw.githubusercontent.com/ENHANCE-PET/MOOSE/main/examples/c
 
 </details>
 
-**Using a coding agent?** From a [source checkout](https://github.com/ENHANCE-PET/MOOSE), run `python3 scripts/check_install.py`. It installs MOOSE and verifies a fresh prediction. [Agent instructions](https://github.com/ENHANCE-PET/MOOSE/blob/main/AGENTS.md) include Windows and GPU checks.
+**Using a coding agent?** From a [source checkout](https://github.com/ENHANCE-PET/MOOSE), run `python3 scripts/check_install.py --pypi --json`. It installs the release in a separate environment, runs the sample CT and checks the mask. [Agent instructions](https://github.com/ENHANCE-PET/MOOSE/blob/main/AGENTS.md) cover local edits, existing installs and GPU checks.
 
 ### Check your first result
 

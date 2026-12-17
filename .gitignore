@@ -8,6 +8,7 @@ models/
 # Ignore Python virtual environments
 .venv/
 .venv-agent/
+.venv-agent-pypi/
 env/
 venv/
 
