@@ -1,9 +1,6 @@
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="Images/first-mask.png">
-  <img src="Images/first-run.svg" width="100%" alt="MOOSE installation on macOS and Linux, from cloning the repository to viewing a mask on the sample CT. All commands are below.">
-</picture>
+<a href="Images/MOOSE.mp4"><img src="Images/MOOSE-cover.jpg" width="100%" alt="DIGITX presents MOOSE. Anatomical segmentation for CT. Watch the 56-second film."></a>
 
-**MOOSE turns 3D medical images into anatomical masks.** Run it on a **CPU**, an **NVIDIA GPU** (CUDA) or an **Apple silicon GPU** (MPS).
+**MOOSE turns 3D medical images into anatomical masks.** It runs on a **CPU**, an **NVIDIA GPU** (CUDA) or an **Apple silicon GPU** (MPS).
 
 [Install](#install-with-python) · [Docker](DOCKER.md) · [Coding agents](AGENTS.md) · [Models](MODELS.md) · [3D tour](#whole-body-ct-in-3d) · [Python API](USAGE.md#python-api) · [Upgrading](UPGRADING.md) · [Citations](#citations)
 
@@ -12,7 +9,7 @@
 
 ## Install with Python
 
-**We packed a CT. You bring a terminal.** Start with [Git](https://git-scm.com/downloads), [Python 3.11+](https://www.python.org/downloads/) and internet access. Copy the block for your system. The first run downloads the organ model (about 0.5 GB).
+**A sample chest CT is included.** Start with [Git](https://git-scm.com/downloads), [Python 3.11+](https://www.python.org/downloads/) and internet access. Copy the block for your system. The first run downloads the organ model (about 0.5 GB).
 
 The final dot on the pip line installs the streaming preview from this checkout of `main`. MOOSE checks for NVIDIA CUDA, Apple MPS and CPU in that order. [Check your device](FAQ.md#how-do-i-check-which-device-moose-used).
 
@@ -52,22 +49,18 @@ When you see **All predictions done!**, open [the sample CT](examples/ct/CT_CPTA
 
 Look up the label IDs in `results/clin_CT_organs_organ_indices.json`. The `accelerator` field in `results/MOOSE_information.json` tells you which device ran the model.
 
-[Run your own scans](USAGE.md) · [Choose a model](MODELS.md) · [Troubleshooting](FAQ.md) · [View the final frame](Images/first-mask.png)
+[Run your own scans](USAGE.md) · [Choose a model](MODELS.md) · [Troubleshooting](FAQ.md)
 
 ## Whole-body CT in 3D
 
-**One CT, from head to toe.** Follow the spine from C1 to L5 and watch 12 pairs of ribs open around the heart. The first-run example comes from this same scan.
+**One CT, from head to toe.** Follow the spine from C1 to L5 and watch 12 pairs of ribs open around the heart. The sample chest CT comes from this scan. The film moves predicted surfaces apart to show individual structures. Saved masks stay on the original CT grid.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="Images/anatomy-poster.png">
   <img src="Images/anatomy.webp" width="100%" alt="A 3D tour of one CT highlights lung lobes, spinal regions, ribs, heart chambers, vessels and abdominal organs. At L3, the view separates subcutaneous fat, skeletal muscle and visceral fat before moving to the legs.">
 </picture>
 
-[**Download the full film** · 48 seconds, 1080p, 48 fps](https://raw.githubusercontent.com/ENHANCE-PET/MOOSE/main/Images/MOOSE.mp4) · [Body composition at L3](MODELS.md#body-composition-at-l3) · [Aligned views](Images/anatomy.png)
-
-For the film, we moved the predicted surfaces apart. The saved masks stay on the CT grid. [Scan and model credits](examples/ct/README.md)
-
-CT adapted from [CPTAC-SAR](https://doi.org/10.7937/tcia.2019.9bt23r95), NCI CPTAC and The Cancer Imaging Archive, via Imaging Data Commons. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+[**Full film** · 56 seconds, 48 fps](Images/MOOSE.mp4) · [Body composition at L3](MODELS.md#body-composition-at-l3) · [Aligned views](Images/anatomy.png) · [Scan credits and rendering notes](examples/ct/README.md)
 
 ## Explore MOOSE
 
