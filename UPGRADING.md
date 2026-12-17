@@ -1,7 +1,7 @@
 # Upgrading from 3.2.2 to 4.0.0
 
 1. **Check earlier results** from `clin_ct_lungs`, `clin_ct_fast_cardiac`, `clin_ct_ALPACA` and `clin_ct_PUMA`. These models could receive images with left and right reversed. Rerun affected scans from the original images. Renaming lobes cannot restore missing boundaries.
-2. **Keep the old environment and [save its model cache](#reuse-model-weights).** Install 4.0.0 with [Python 3.11+](README.md#install-with-python) in a fresh environment or [pull the versioned Docker image](DOCKER.md#run-with-docker). Connect your cache before the first prediction. Use a fresh environment even if you tried the preview. Its Git build of nnU-Net can also report 2.9.0.
+2. **Keep the old environment and [save its model cache](#reuse-model-weights).** Install 4.0.0 with [Python 3.11–3.14](README.md#install-with-python) in a fresh environment or [pull the versioned Docker image](DOCKER.md#run-with-docker). Connect your cache before the first prediction. Use a fresh environment even if you tried the preview. Its Git build of nnU-Net can also report 2.9.0.
 3. **Record the build.** Run `python -m pip show moosez nnunetv2` and check for MOOSE 4.0.0 and nnU-Net 2.9.0. For Docker, record the digest of `lalithshiyam/moosez:4.0.0`.
 4. **Compare known cases in a fresh output folder.** Streaming resamples scores before choosing a label. Boundaries and measured volumes can change even for other models. Check laterality on a known reference case in your own workflow.
 

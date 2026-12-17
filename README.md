@@ -11,9 +11,11 @@ https://github.com/user-attachments/assets/8f615aa7-73dc-4ed9-81b1-3ad77547590b
 
 ## Install with Python
 
-Install [MOOSE 4.0.0 from PyPI](https://pypi.org/project/moosez/4.0.0/) with **Python 3.11 or newer**. In a fresh Python environment, run `python -m pip install moosez==4.0.0`. Prefer a container? [Run with Docker](https://github.com/ENHANCE-PET/MOOSE/blob/main/DOCKER.md).
+Install [MOOSE 4.0.0 from PyPI](https://pypi.org/project/moosez/4.0.0/) with **Python 3.11–3.14**. In a fresh Python environment, run `python -m pip install moosez==4.0.0`. Prefer a container? [Run with Docker](https://github.com/ENHANCE-PET/MOOSE/blob/main/DOCKER.md).
 
 **First time here?** Copy the block for your system into a terminal. It creates a new folder, installs MOOSE and downloads a sample chest CT with curl. The first prediction downloads the organ model (about 0.5 GB). MOOSE checks for NVIDIA CUDA, Apple MPS and CPU in that order. [Check your device](https://github.com/ENHANCE-PET/MOOSE/blob/main/FAQ.md#how-do-i-check-which-device-moose-used).
+
+If your default Python is 3.15, use `python3.13 -m venv .venv` or `py -3.13 -m venv .venv` on Windows with Python 3.13 installed. [Why this matters](https://github.com/ENHANCE-PET/MOOSE/blob/main/FAQ.md#why-does-python-gdcm-fail-to-build).
 
 ### macOS and Linux
 
@@ -43,7 +45,7 @@ curl.exe -fL https://raw.githubusercontent.com/ENHANCE-PET/MOOSE/main/examples/c
 
 </details>
 
-**Using a coding agent?** From a [source checkout](https://github.com/ENHANCE-PET/MOOSE), run `python3 scripts/check_install.py`. It installs MOOSE and verifies a fresh prediction. [Agent instructions](https://github.com/ENHANCE-PET/MOOSE/blob/main/AGENTS.md) include Windows and GPU checks.
+**Using a coding agent?** From a [source checkout](https://github.com/ENHANCE-PET/MOOSE), run `python3 scripts/check_install.py --pypi --json`. It installs the release in a separate environment, runs the sample CT and checks the mask. [Agent instructions](https://github.com/ENHANCE-PET/MOOSE/blob/main/AGENTS.md) cover local edits, existing installs and GPU checks.
 
 ### Check your first result
 

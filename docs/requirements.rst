@@ -3,7 +3,7 @@ System requirements
 
 For MOOSE 4.0.0, choose one of the following setups.
 
-* **Python** on Linux, macOS or Windows with Python 3.11 or newer and pip.
+* **Python** on Linux, macOS or Windows with Python 3.11–3.14 and pip.
   The example uses curl to download the sample CT.
 * **Docker** with Linux containers. Pull the prebuilt image for Linux x86-64
   or use Git to build from source. Both include Python and inference dependencies.

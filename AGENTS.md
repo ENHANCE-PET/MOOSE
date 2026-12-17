@@ -1,26 +1,38 @@
-# Installing and testing MOOSE
+# Install and verify MOOSE
 
-Run commands from the repository root. Use Python 3.11 or newer and internet access for the first install. In Windows PowerShell, use `py` in place of `python3`.
+Run these commands from the repository root with Python 3.11–3.14. Python 3.13 matches Docker. On Windows, use `py -3.13` in place of `python3` if Python 3.13 is installed. The first run needs internet access and downloads dependencies and the organ model (about 0.5 GB for the weights).
 
-## Test this checkout
+## Choose one check
+
+| Goal | Command | Environment |
+| --- | --- | --- |
+| Test the release users get from PyPI | `python3 scripts/check_install.py --pypi --json` | `.venv-agent-pypi` |
+| Develop or test this checkout | `python3 scripts/check_install.py --json` | `.venv-agent` |
+| Check an installed CLI without reinstalling | `python scripts/check_install.py --current-env --json` | Current Python interpreter |
+
+The installer creates or reuses its own environment. Use a fresh environment if you tried the streaming preview. Its nnU-Net build may report the same version as the published wheel. To reuse weights, set `MOOSE_MODELS_DIR` to the directory containing the `Dataset…` folders **before** running the check. [Cache setup](UPGRADING.md#reuse-model-weights).
+
+The check runs the installed CLI on the bundled public chest CT in a temporary directory. It verifies the recorded output, image dimensions, spacing, origin, orientation, nonempty foreground and valid integer label IDs. The temporary prediction is discarded.
+
+- **Success** requires exit code 0 and `"status": "pass"`. Report the version, model, selected device, image size and foreground count. The JSON also includes the label IDs. Progress goes to stderr. Omit `--json` for a human-readable `PASS` line.
+- **Failure** returns a nonzero exit code. Check the JSON error and stderr. Do not treat log text or an old output file as a successful run.
+- **Device requirements** can be checked with `--expect-device cuda`, `--expect-device mps` or `--expect-device cpu`. This checks the selected device without forcing it.
+
+## Run a scan and keep the result
+
+After the PyPI check, use that environment’s CLI. Use a fresh output directory for each run. On Windows the executable is `.\.venv-agent-pypi\Scripts\moosez.exe`.
 
 ```sh
-python3 scripts/check_install.py
+.venv-agent-pypi/bin/moosez -i examples/ct/CT_CPTAC_SAR.nii.gz -o results -m clin_ct_organs
 ```
 
-This creates or reuses `.venv-agent` and installs this checkout with `python -m pip install .`. The package pins the same nnU-Net release as the PyPI wheel. Use a fresh environment if you tested the Git preview, since its nnU-Net build can report the same version as the release. The first run downloads the organ model (about 0.5 GB). To reuse weights, set `MOOSE_MODELS_DIR` to the directory containing the `Dataset…` folders before starting. See [cache setup](UPGRADING.md#reuse-model-weights).
+For other inputs, choose the [model](MODELS.md) explicitly and follow the [NIfTI or DICOM instructions](USAGE.md). Check `MOOSE_information.json` for the expected cases, accelerator and saved mask paths. Use the label dictionary written by that model. A successful smoke test verifies installation only. See the [integration checks](docs/upgrading.rst) for laterality and DICOM SEG.
 
-The check runs the installed `moosez` command on the bundled chest CT. It verifies the recorded output, image geometry, foreground and label IDs in a fresh temporary directory. Report the exit status and the `PASS` line. For an integration test that requires a particular device, add `--expect-device cuda`, `--expect-device mps` or `--expect-device cpu`. This checks device selection without forcing it.
+## Test code changes
 
-## Repeat checks
-
-- After editing the package, rerun the install command above to rebuild it.
-- To test an existing installation without reinstalling, run `python scripts/check_install.py --current-env` with its Python interpreter.
-- To run the repository tests in the agent environment, use the commands below. On Windows, use `.\.venv-agent\Scripts\python.exe` as the interpreter.
+Rerun the checkout check after editing the package. Run tests with that same environment. On Windows use `.\.venv-agent\Scripts\python.exe`.
 
 ```sh
 .venv-agent/bin/python -m pip install pytest
 .venv-agent/bin/python -m pytest -q tests
 ```
-
-The chest CT checks the installation. For left/right orientation, DICOM exports and changes to downstream integrations, use the [migration checks](docs/upgrading.rst).
