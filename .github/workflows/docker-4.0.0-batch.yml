@@ -1,0 +1,31 @@
+name: Verify the MOOSE 4.0.0 Docker batch correction
+on:
+  push:
+    branches: [docker/4.0.0-batch-fix]
+    paths: [.github/workflows/docker-4.0.0-batch.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  stage:
+    if: github.repository == 'ENHANCE-PET/MOOSE'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+      - name: Apply only the compiler setting to the published Linux image
+        shell: bash
+        run: |
+          set -euo pipefail
+          image=lalithshiyam/moosez
+          original=sha256:5a293e358baf7fd490edf77572773e04aef95edf505a9ebc2540e2a45477df16
+          [[ "$(docker buildx imagetools inspect "$image:4.0.0" | awk '/^Digest:/ {print $2}')" == "$original" ]] || exit 1
+          docker buildx build --platform linux/amd64 -t "$image:4.0.0-r1" --push - <<'DOCKERFILE'
+          FROM lalithshiyam/moosez@sha256:5a293e358baf7fd490edf77572773e04aef95edf505a9ebc2540e2a45477df16
+          ENV nnUNet_compile=false
+          DOCKERFILE
+          docker buildx imagetools inspect "$image:4.0.0-r1"
