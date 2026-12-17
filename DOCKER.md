@@ -12,6 +12,8 @@ docker image inspect lalithshiyam/moosez:4.0.0 --format '{{index .RepoDigests 0}
 
 Record the digest from the last command to identify the exact image used for a run.
 
+**Already pulled 4.0.0?** Pull it again and recreate your container before running GPU batches. The first 4.0.0 image could fail with `Failed to find C compiler` on five or more scans. The updated image keeps GPU streaming enabled and sets `nnUNet_compile=false`. Your existing weights and cache mount stay the same.
+
 ### Try a chest CT
 
 Start in an empty folder with Docker and curl. These commands download the [sample CT](examples/ct/README.md) and run on CPU. For NVIDIA, [set up the driver and toolkit](#docker-on-nvidia-gpus) and add `--gpus all` after `docker run --rm`.
