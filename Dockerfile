@@ -1,5 +1,8 @@
 FROM python:3.13-slim AS base
 
+# nnU-Net 2.9 auto-compiles CUDA batches above four cases. The slim runtime
+# has no C compiler for Triton. Streaming inference works without torch.compile.
+ENV nnUNet_compile=false
 ENV MOOSE_MODELS_DIR=/usr/local/models/nnunet_trained_models
 WORKDIR /app
 ENTRYPOINT ["moosez"]

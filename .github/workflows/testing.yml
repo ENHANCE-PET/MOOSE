@@ -56,12 +56,28 @@ jobs:
         docker run --rm -v "$RUNNER_TEMP/moose-models:/usr/local/models" moosez:source -md clin_ct_anatomy
         docker run --rm --network none -v "$RUNNER_TEMP/moose-models:/usr/local/models:ro" \
           --entrypoint python moosez:source -c '
+        import json
+        import os
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        import torch
+        from nnunetv2.inference.predict_streaming import resolve_compile
         from moosez.models import Model
         from moosez.system import MODELS_DIRECTORY_PATH, OutputManager
         assert MODELS_DIRECTORY_PATH == "/usr/local/models/nnunet_trained_models"
+        assert os.environ["nnUNet_compile"] == "false"
+        # Simulate a CUDA device with Triton on this CPU runner.
+        with patch("nnunetv2.inference.predict_streaming.compile_available", return_value=(True, "")):
+            assert not resolve_compile("auto", torch.device("cuda"), num_cases=6)
         model = Model("clin_ct_anatomy", OutputManager(False, False))
         assert model.folds == ("all",)
-        assert len(model.organ_indices) == 127
+        assert set(model.organ_indices) == set(range(1, 128))
+        assert model.organ_indices[33] == "lung_middle_lobe_right"
+        with tempfile.TemporaryDirectory() as output:
+            model.organ_indices_to_json(output)
+            labels = json.loads((Path(output) / "clin_CT_anatomy_organ_indices.json").read_text())["organ_indices"]
+            assert {int(k): v["name"] for k, v in labels.items()} == model.organ_indices
         assert model.organ_indices[126] == "brain" and model.organ_indices[127] == "skull"
         '
 
@@ -69,5 +85,5 @@ jobs:
       run: |
         docker run --rm -v "$RUNNER_TEMP/moose-models:/usr/local/models" \
           -v "$PWD/examples/ct:/demo/examples/ct:ro" -v "$PWD/scripts:/demo/scripts:ro" \
-          -e OMP_NUM_THREADS=3 -e ITK_GLOBAL_DEFAULT_NUMBER_OF_THREADS=3 -e nnUNet_compile=f \
+          -e OMP_NUM_THREADS=3 -e ITK_GLOBAL_DEFAULT_NUMBER_OF_THREADS=3 \
           --entrypoint python moosez:source /demo/scripts/check_install.py --current-env --expect-device cpu

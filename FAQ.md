@@ -8,6 +8,15 @@ The [Python example](README.md#install-with-python) runs on **CPU and GPU**. Use
 
 If the MOOSE folder already exists, choose another name for the new folder in both the `mkdir` and `cd` lines. If Python cannot create a virtual environment on Debian or Ubuntu, install the `python3-venv` package for your Python version.
 
+## Why does a GPU batch report “Failed to find C compiler”?
+
+With nnU-Net 2.9.0, a batch of five or more scans can trigger automatic PyTorch compilation on CUDA. It requires a working compiler. Streaming inference also runs without compilation.
+
+- **Docker** — [pull the current 4.0.0 image](DOCKER.md) and recreate the container. If you have to keep the original image, add `-e nnUNet_compile=false` before the image name in `docker run`.
+- **Python** — on a Linux GPU host without a compiler, run `export nnUNet_compile=false` before starting MOOSE.
+
+Check `MOOSE_information.json` for failed cases and rerun those scans in a fresh output folder.
+
 ## How do I check which device MOOSE used?
 
 The CLI prints the device before prediction. Open `results/MOOSE_information.json` after the example and look for `accelerator`. MOOSE checks for NVIDIA CUDA (`cuda`), then Apple MPS (`mps`), then CPU (`cpu`).
